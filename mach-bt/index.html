@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0e14">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mach">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a0e14'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%232dd36f' stroke-width='10'/%3E%3Cpath d='M90 44v46M68 66l22 22 22-22' fill='none' stroke='%232dd36f' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>Mach BT</title>
+  <style>
+    :root {
+      --bg: #0a0e14;
+      --surface: #121820;
+      --text: #eef3fb;
+      --muted: #7d8da6;
+      --gray: #5c6b7f;
+      --green: #2dd36f;
+      --orange: #f5a524;
+      --danger: #ff5c5c;
+      --border-w: 3px;
+      --radius: 18px;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+      --app-h: 100svh;
+      --header-h: 52px;
+      --footer-h: 48px;
+    }
+
+    html {
+      height: 100%;
+      background: var(--bg);
+      color-scheme: dark;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      height: var(--app-h);
+      min-height: var(--app-h);
+      max-height: var(--app-h);
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      font-family: "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .app-shell {
+      height: var(--app-h);
+      min-height: var(--app-h);
+      max-height: var(--app-h);
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 120% 70% at 50% -15%, rgba(45, 211, 111, 0.09), transparent 52%),
+        var(--bg);
+    }
+
+    .install-tip {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      margin: calc(6px + var(--safe-t)) 12px 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(45, 211, 111, 0.1);
+      border: 1px solid rgba(45, 211, 111, 0.22);
+      font-size: 0.76rem;
+      color: #b8f5d0;
+      line-height: 1.35;
+    }
+
+    .install-tip.show { display: flex; }
+
+    .install-tip button {
+      border: none;
+      background: rgba(45, 211, 111, 0.18);
+      color: var(--green);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .install-dismiss {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .app {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: calc(10px + var(--safe-t)) max(14px, var(--safe-l)) 0 max(14px, var(--safe-r));
+      position: relative;
+      transition: box-shadow 0.35s ease;
+    }
+
+    .app::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 2px;
+      border-radius: 999px;
+      background: var(--state-accent, var(--gray));
+      opacity: 0.85;
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .app.state-off {
+      --state-accent: var(--gray);
+    }
+
+    .app.state-on {
+      --state-accent: var(--green);
+    }
+
+    .app.state-on::before {
+      box-shadow: 0 0 14px rgba(45, 211, 111, 0.55);
+    }
+
+    .app.over-limit {
+      --state-accent: var(--orange);
+    }
+
+    .app.over-limit::before {
+      box-shadow: 0 0 14px rgba(245, 165, 36, 0.5);
+    }
+
+    .app.dac-hold {
+      --state-accent: var(--danger);
+    }
+
+    .app.dac-hold::before {
+      box-shadow: 0 0 14px rgba(255, 92, 92, 0.55);
+    }
+
+    .app-header {
+      flex-shrink: 0;
+      padding-top: 6px;
+    }
+
+    .app-main {
+      flex: 1;
+      min-height: 0;
+      overflow-y: scroll;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+
+    .app-main::-webkit-scrollbar { display: none; }
+
+    .app-footer {
+      flex-shrink: 0;
+      padding: 8px 0 calc(10px + var(--safe-b));
+    }
+
+    @media (min-width: 520px) and (min-height: 700px) {
+      body {
+        position: static;
+        height: auto;
+        min-height: 100dvh;
+        max-height: none;
+        overflow: auto;
+      }
+
+      .app-shell {
+        min-height: 100dvh;
+        max-height: none;
+        height: auto;
+        border-left: 1px solid rgba(255, 255, 255, 0.06);
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .app {
+        min-height: calc(100dvh - 20px);
+      }
+    }
+
+    .top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 2px 2px 6px;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .state-btn {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .state-btn[hidden] { display: none !important; }
+
+    .state-btn:active { transform: scale(0.97); background: rgba(255, 255, 255, 0.08); }
+
+    .app.state-on .power-btn { color: var(--green); border-color: rgba(45, 211, 111, 0.35); }
+    .app.state-off .power-btn { color: var(--danger); border-color: rgba(255, 92, 92, 0.3); }
+
+    .app.state-on:not(.dac-hold):not(.over-limit) .mode-btn {
+      color: var(--green);
+      border-color: rgba(45, 211, 111, 0.35);
+    }
+    .app.over-limit .mode-btn { color: var(--orange); border-color: rgba(245, 165, 36, 0.4); }
+    .app.dac-hold .mode-btn { color: var(--danger); border-color: rgba(255, 92, 92, 0.45); }
+
+    .held-tag,
+    .hold-tag {
+      display: none;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .held-tag {
+      color: var(--danger);
+      background: rgba(255, 92, 92, 0.12);
+    }
+
+    .hold-tag {
+      color: #ffb4b4;
+      background: rgba(255, 92, 92, 0.18);
+    }
+
+    button, .tap-edit, .icon-btn, .step-btn, .state-btn, .pwm-toggle {
+      touch-action: manipulation;
+    }
+
+    .held-tag.show,
+    .hold-tag.show { display: inline-block; }
+
+    .lan-ip-banner {
+      display: none;
+      margin: 0 0 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(45, 211, 111, 0.35);
+      background: rgba(45, 211, 111, 0.1);
+      position: relative;
+    }
+
+    .lan-ip-banner.show { display: block; }
+
+    .lan-ip-banner.softap {
+      border-color: rgba(245, 165, 36, 0.45);
+      background: rgba(245, 165, 36, 0.12);
+    }
+
+    .lan-ip-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lan-ip-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .lan-ip-link {
+      color: inherit;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      word-break: break-all;
+    }
+
+    .lan-ip-hint {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .lan-ip-dismiss {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    .metric {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 14px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+    }
+
+    .metric-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .metric-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .metric-value {
+      font-size: clamp(1.85rem, 8vw, 2.35rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .metric-value .unit {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .metric-sub {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .power-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.25;
+      font-size: 0.84rem;
+      flex-shrink: 0;
+    }
+
+    .limit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .limit-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .limit-label {
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .stepper-power {
+      --step-accent: var(--green);
+      --step-glow: rgba(45, 211, 111, 0.35);
+    }
+
+    .stepper-energy {
+      --step-accent: var(--orange);
+      --step-glow: rgba(245, 165, 36, 0.38);
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.12s, box-shadow 0.15s, color 0.15s;
+    }
+
+    .step-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+    }
+
+    .step-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--step-accent);
+    }
+
+    .step-btn:active:not(:disabled) {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: 0 0 0 3px var(--step-glow);
+    }
+
+    .step-btn:disabled {
+      opacity: 0.28;
+      cursor: not-allowed;
+    }
+
+    .stepper .limit-val {
+      min-width: 3.2ch;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-bottom: none;
+      border-radius: 8px;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
+    }
+
+    .stepper .limit-val.bump {
+      animation: limit-bump 0.32s ease;
+    }
+
+    @keyframes limit-bump {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.12); color: var(--step-accent); }
+      100% { transform: scale(1); }
+    }
+
+    .stepper .limit-unit {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+      letter-spacing: 0.03em;
+    }
+
+    .metric-sub strong,
+    .tap-edit {
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tap-edit {
+      border: none;
+      background: none;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+    }
+
+    .tap-edit:active { opacity: 0.7; }
+
+    .zero-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .zero-text .title {
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .zero-text .hint {
+      font-size: 0.74rem;
+      margin-top: 2px;
+    }
+
+    .zero-row .tap-edit {
+      margin-left: auto;
+      font-size: 0.95rem;
+    }
+
+    .pwm-pane {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pwm-pane-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px 10px 14px;
+    }
+
+    .pwm-pane-head .pwm-toggle {
+      margin-left: auto;
+    }
+
+    .pwm-pane-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .pwm-pane.on .pwm-pane-title {
+      color: var(--text);
+    }
+
+    .pwm-toggle {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--gray);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s, box-shadow 0.2s, transform 0.1s;
+    }
+
+    .pwm-toggle:active { transform: scale(0.94); }
+
+    .pwm-pane.on .pwm-toggle {
+      color: var(--green);
+      background: rgba(45, 211, 111, 0.14);
+      box-shadow: 0 0 0 1px rgba(45, 211, 111, 0.35);
+    }
+
+    /* One DAC mode button cycling Hi-Z/off -> manual -> auto. Icon depends on the mode. */
+    #fbDacToggle .ico-hiz { display: none; }
+    .pwm-pane.dac-disabled #fbDacToggle .ico-hiz { display: block; }
+    .pwm-pane.dac-disabled #fbDacToggle .ico-active { display: none; }
+
+    /* Hi-Z / off: GPIO25 released in every state; the spinner does nothing. */
+    .pwm-pane.dac-disabled .stepper-dac { opacity: 0.3; }
+    .pwm-pane.dac-disabled #fbDacVoltageVal { pointer-events: none; }
+
+    /* Auto (pane.on) regulates the DAC itself: spinner is read-only. */
+    .pwm-pane.on .stepper-dac { opacity: 0.45; }
+    .pwm-pane.on #fbDacVoltageVal { pointer-events: none; }
+
+    .pwm-toggle svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .pwm-pane .setting-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .settings {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .settings-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0;
+      padding: 12px 14px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-align: left;
+      touch-action: manipulation;
+    }
+
+    .settings-toggle:active { background: rgba(255, 255, 255, 0.04); }
+
+    .settings-chevron {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.2s ease;
+      transform: rotate(90deg);
+    }
+
+    .settings.open .settings-chevron { transform: rotate(-90deg); }
+
+    .settings-grid {
+      display: none;
+      padding: 0 0 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .settings.open .settings-grid { display: block; }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .setting-row + .setting-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .setting-row .tap-edit {
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .setting-row .setting-action {
+      color: var(--text);
+      font-size: 0.86rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .setting-row .setting-action:disabled {
+      opacity: 0.45;
+    }
+
+    .setting-row.setting-status {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding-top: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .setting-row.setting-status[hidden] {
+      display: none;
+    }
+
+    .bar {
+      margin-top: 10px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: var(--green);
+      transition: width 0.35s ease, background 0.35s ease;
+    }
+
+    .app.over-limit .bar > i { background: var(--orange); }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+
+    .icon-btn:active:not(:disabled) { transform: scale(0.94); }
+    .icon-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .icon-btn.is-paused {
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .icon-btn.is-paused:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .metric.energy-paused .metric-value {
+      color: var(--muted);
+    }
+
+    .icon-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .spacer { flex: 1; }
+
+    .status-line {
+      min-height: 1.1em;
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .status-line.err { color: var(--danger); }
+
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 20;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 21;
+      background: #151c26;
+      border-radius: 20px 20px 0 0;
+      padding: 12px 18px calc(18px + var(--safe-b));
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sheet.open { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      margin: 0 auto 14px;
+    }
+
+    .sheet h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .sheet label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .sheet input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1.05rem;
+      margin-bottom: 12px;
+    }
+
+    .sheet input:focus {
+      outline: none;
+      border-color: rgba(45, 211, 111, 0.55);
+    }
+
+    .sheet-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sheet-actions button {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--footer-h) + var(--safe-b));
+      transform: translateX(-50%) translateY(16px);
+      background: #1c2430;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 30;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .ble-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(56, 139, 253, 0.12);
+      border: 1px solid rgba(56, 139, 253, 0.35);
+      font-size: 0.78rem;
+      color: #c9e1ff;
+    }
+
+    .ble-banner.show { display: flex; }
+    .ble-banner.connected {
+      background: rgba(45, 211, 111, 0.1);
+      border-color: rgba(45, 211, 111, 0.3);
+      color: #b8f5d0;
+    }
+    .ble-banner.err {
+      background: rgba(255, 92, 92, 0.12);
+      border-color: rgba(255, 92, 92, 0.35);
+      color: #ffd0d0;
+    }
+
+    .ble-banner button {
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 7px 12px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .ble-banner button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .ble-banner-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    @media (max-height: 700px) {
+      .metric { padding: 12px; }
+      .metric-head { margin-bottom: 6px; }
+      .metric-sub { margin-top: 6px; font-size: 0.8rem; }
+      .zero-row { padding: 10px 12px; }
+      .settings-toggle { padding: 10px 12px; }
+      .status-line { font-size: 0.7rem; }
+      :root { --footer-h: 40px; }
+    }
+
+    @media (max-height: 620px) {
+      .metric-value { font-size: 1.7rem; }
+      .icon-btn { width: 36px; height: 36px; }
+      .step-btn { width: 30px; height: 30px; }
+      :root { --footer-h: 36px; }
+    }
+
+    @media (display-mode: standalone) {
+      .install-tip { display: none !important; }
+      .app { padding-top: calc(6px + var(--safe-t)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <div class="install-tip" id="installTip">
+      <span>Add to Home Screen for a fullscreen app experience.</span>
+      <button type="button" class="install-dismiss" id="installDismiss" aria-label="Dismiss">×</button>
+    </div>
+
+    <div class="app state-off" id="app">
+      <header class="app-header top">
+        <h1>Mach</h1>
+        <div class="top-actions">
+          <button class="state-btn mode-btn" id="modeBtn" type="button" hidden aria-label="Toggle hold">Go</button>
+          <button class="state-btn power-btn" id="stateBtn" type="button" aria-live="polite" aria-label="Toggle relay power">Off</button>
+        </div>
+      </header>
+
+      <div class="ble-banner" id="bleBanner" hidden>
+        <span id="bleBannerText">Bluetooth — disconnected</span>
+        <div class="ble-banner-actions">
+          <button type="button" id="wifiOffBtn" hidden>WiFi off</button>
+          <button type="button" id="bleConnectBtn">Connect BLE</button>
+        </div>
+      </div>
+
+      <div class="lan-ip-banner" id="lanIpBanner" hidden>
+        <div class="lan-ip-top">
+          <div>
+            <div class="lan-ip-label" id="lanIpLabel">Usual Wi‑Fi address</div>
+            <a class="lan-ip-link" id="lanIpLink" href="#">—</a>
+          </div>
+          <button type="button" class="lan-ip-dismiss" id="lanIpDismiss" aria-label="Hide address" hidden>×</button>
+        </div>
+        <div class="lan-ip-hint" id="lanIpHint"></div>
+      </div>
+
+      <main class="app-main">
+    <section class="metric">
+      <div class="metric-head">
+        <span class="metric-title">Power</span>
+        <button class="icon-btn" id="wattBtn" type="button" aria-label="Set watt limit">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
+      </div>
+      <div class="metric-value"><span id="wattsVal">—</span><span class="unit">W</span></div>
+      <div class="metric-sub">
+        <div class="limit-stack">
+          <div class="limit-row">
+            <span class="limit-label">Limit</span>
+            <div class="stepper stepper-power">
+              <button class="step-btn" id="wattDown" type="button" aria-label="Decrease watt limit by 0.5 W">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+              </button>
+              <button type="button" class="tap-edit limit-val" id="wattLimitVal">—</button>
+              <span class="limit-unit">W</span>
+              <button class="step-btn" id="wattUp" type="button" aria-label="Increase watt limit by 0.5 W">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="limit-row">
+            <span class="limit-label">Load limit</span>
+            <div class="stepper stepper-power">
+              <button class="step-btn" id="loadLimitDown" type="button" aria-label="Decrease load limit by 0.01 V">
+                <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+              </button>
+              <button type="button" class="tap-edit limit-val" id="loadLimitVal">—</button>
+              <span class="limit-unit">V</span>
+              <button class="step-btn" id="loadLimitUp" type="button" aria-label="Increase load limit by 0.01 V">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="power-side" id="ampsLine">
+          <span><span id="ampsVal">—</span> A</span>
+          <span><span id="onCycleTimeVal">—</span> s</span>
+        </div>
+      </div>
+      <div class="bar"><i id="wattBar"></i></div>
+    </section>
+
+    <section class="metric">
+      <div class="metric-head">
+        <span class="metric-title">Over-limit energy</span>
+        <button class="icon-btn" id="energyBtn" type="button" aria-label="Pause energy counting" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-14h-7l0-6z"/></svg>
+        </button>
+      </div>
+      <div class="metric-value"><span id="overEnergyVal">—</span><span class="unit">J</span></div>
+      <div class="metric-sub">
+        <div class="limit-row">
+          <span class="limit-label">Limit</span>
+          <div class="stepper stepper-energy">
+            <button class="step-btn" id="energyDown" type="button" aria-label="Decrease energy limit by 1 J">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+            </button>
+            <button type="button" class="tap-edit limit-val" id="energyLimitVal">—</button>
+            <span class="limit-unit">J</span>
+            <button class="step-btn" id="energyUp" type="button" aria-label="Increase energy limit by 1 J">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+        <span>Cycle <strong id="cycleEnergyVal">—</strong> J</span>
+      </div>
+      <div class="bar"><i id="energyBar"></i></div>
+    </section>
+
+    <section class="pwm-pane" id="dacPane">
+      <div class="pwm-pane-head">
+        <span class="pwm-pane-title">Load Voltage</span>
+        <span class="hold-tag" id="dacHoldBadge">HOLD</span>
+        <button type="button" class="pwm-toggle" id="fbDacToggle" aria-label="DAC mode" title="DAC mode: Hi-Z / manual / auto">
+          <svg class="ico-active" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12h16"/>
+            <path d="M12 4v16"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <svg class="ico-hiz" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8"/>
+            <path d="M6.3 6.3l11.4 11.4"/>
+          </svg>
+        </button>
+      </div>
+      <div class="metric-value" style="padding: 4px 14px 0">
+        <span id="loadVoltageVal">—</span><span class="unit">V</span>
+      </div>
+      <div class="metric-sub" style="padding: 8px 14px 12px">
+        <div class="limit-row">
+          <span class="limit-label" id="dacModeLabel">DAC</span>
+          <div class="stepper stepper-dac">
+            <button class="step-btn" id="dacDown" type="button" aria-label="Decrease DAC by one count">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+            </button>
+            <button type="button" class="tap-edit limit-val" id="fbDacVoltageVal">—</button>
+            <span class="limit-unit">V</span>
+            <button class="step-btn" id="dacUp" type="button" aria-label="Increase DAC by one count">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="zero-row">
+      <div class="zero-text">
+        <div class="title">Base voltage</div>
+        <div class="hint">zero offset</div>
+      </div>
+      <button type="button" class="tap-edit" id="zeroVal">—</button>
+      <button class="icon-btn" id="zeroBtn" type="button" aria-label="Calibrate zero">
+        <svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16V8"/><path d="M12 16V4"/><path d="M18 16v-6"/></svg>
+      </button>
+    </div>
+
+    <section class="settings" id="settings">
+      <button type="button" class="settings-toggle" id="settingsToggle" aria-expanded="false" aria-controls="settingsGrid">
+        <span>Settings</span>
+        <svg class="settings-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <div class="settings-grid" id="settingsGrid">
+        <div class="setting-row">
+          <span>Calibrate idle curve</span>
+          <button type="button" class="setting-action" id="equipIdleCalBtn">Start</button>
+        </div>
+        <div class="setting-row setting-status" id="equipIdleCalStatus" hidden></div>
+        <div class="setting-row">
+          <span>Equip margin</span>
+          <button type="button" class="tap-edit" id="equipDetectVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>Idle slope</span>
+          <button type="button" class="tap-edit" id="equipIdleSlopeVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>Idle intercept</span>
+          <button type="button" class="tap-edit" id="equipIdleInterceptVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>DAC cal slope</span>
+          <button type="button" class="tap-edit" id="dacCalSlopeVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>DAC cal intercept</span>
+          <button type="button" class="tap-edit" id="dacCalInterceptVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>DAC off baseline</span>
+          <button type="button" class="tap-edit" id="dacCalBaselineVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>DAC min (linear start)</span>
+          <button type="button" class="tap-edit" id="dacMinVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>DAC max (linear end)</span>
+          <button type="button" class="tap-edit" id="dacMaxVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>Current direction</span>
+          <button type="button" class="tap-edit" id="currentInvertVal">Normal</button>
+        </div>
+        <div class="setting-row">
+          <span>Sensitivity</span>
+          <button type="button" class="tap-edit" id="sensitivityVal">—</button>
+        </div>
+      </div>
+    </section>
+      </main>
+
+      <footer class="app-footer">
+        <div class="status-line" id="statusLine"></div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <h2 id="sheetTitle">Limit</h2>
+    <label for="sheetInput" id="sheetLabel">Value</label>
+    <input id="sheetInput" type="number" step="any" inputmode="decimal">
+    <div class="sheet-actions">
+      <button class="btn-primary" id="sheetApply" type="button">Save</button>
+      <button class="btn-secondary" id="sheetLive" type="button">Use live reading</button>
+      <button class="btn-ghost" id="sheetCancel" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const POLL_MS = 1500;
+    const CONFIG_POLL_EVERY = 4; // refresh settings every N info polls
+
+    const els = {
+      app: document.getElementById("app"),
+      stateBtn: document.getElementById("stateBtn"),
+      modeBtn: document.getElementById("modeBtn"),
+      bleBanner: document.getElementById("bleBanner"),
+      bleBannerText: document.getElementById("bleBannerText"),
+      bleConnectBtn: document.getElementById("bleConnectBtn"),
+      wifiOffBtn: document.getElementById("wifiOffBtn"),
+      lanIpBanner: document.getElementById("lanIpBanner"),
+      lanIpLabel: document.getElementById("lanIpLabel"),
+      lanIpLink: document.getElementById("lanIpLink"),
+      lanIpHint: document.getElementById("lanIpHint"),
+      lanIpDismiss: document.getElementById("lanIpDismiss"),
+      dacHoldBadge: document.getElementById("dacHoldBadge"),
+      wattsVal: document.getElementById("wattsVal"),
+      wattLimitVal: document.getElementById("wattLimitVal"),
+      loadLimitVal: document.getElementById("loadLimitVal"),
+      ampsVal: document.getElementById("ampsVal"),
+      onCycleTimeVal: document.getElementById("onCycleTimeVal"),
+      wattBar: document.getElementById("wattBar"),
+      overEnergyVal: document.getElementById("overEnergyVal"),
+      energyLimitVal: document.getElementById("energyLimitVal"),
+      cycleEnergyVal: document.getElementById("cycleEnergyVal"),
+      energyBar: document.getElementById("energyBar"),
+      zeroVal: document.getElementById("zeroVal"),
+      equipIdleCalBtn: document.getElementById("equipIdleCalBtn"),
+      equipIdleCalStatus: document.getElementById("equipIdleCalStatus"),
+      equipDetectVal: document.getElementById("equipDetectVal"),
+      equipIdleSlopeVal: document.getElementById("equipIdleSlopeVal"),
+      equipIdleInterceptVal: document.getElementById("equipIdleInterceptVal"),
+      dacCalSlopeVal: document.getElementById("dacCalSlopeVal"),
+      dacCalInterceptVal: document.getElementById("dacCalInterceptVal"),
+      dacCalBaselineVal: document.getElementById("dacCalBaselineVal"),
+      dacMinVal: document.getElementById("dacMinVal"),
+      dacMaxVal: document.getElementById("dacMaxVal"),
+      dacModeLabel: document.getElementById("dacModeLabel"),
+      sensitivityVal: document.getElementById("sensitivityVal"),
+      currentInvertVal: document.getElementById("currentInvertVal"),
+      loadVoltageVal: document.getElementById("loadVoltageVal"),
+      fbDacVoltageVal: document.getElementById("fbDacVoltageVal"),
+      fbDacToggle: document.getElementById("fbDacToggle"),
+      dacPane: document.getElementById("dacPane"),
+      dacDown: document.getElementById("dacDown"),
+      dacUp: document.getElementById("dacUp"),
+      wattBtn: document.getElementById("wattBtn"),
+      wattDown: document.getElementById("wattDown"),
+      wattUp: document.getElementById("wattUp"),
+      loadLimitDown: document.getElementById("loadLimitDown"),
+      loadLimitUp: document.getElementById("loadLimitUp"),
+      energyBtn: document.getElementById("energyBtn"),
+      energyDown: document.getElementById("energyDown"),
+      energyUp: document.getElementById("energyUp"),
+      zeroBtn: document.getElementById("zeroBtn"),
+      statusLine: document.getElementById("statusLine"),
+      sheetBackdrop: document.getElementById("sheetBackdrop"),
+      sheet: document.getElementById("sheet"),
+      sheetTitle: document.getElementById("sheetTitle"),
+      sheetLabel: document.getElementById("sheetLabel"),
+      sheetInput: document.getElementById("sheetInput"),
+      sheetApply: document.getElementById("sheetApply"),
+      sheetLive: document.getElementById("sheetLive"),
+      sheetCancel: document.getElementById("sheetCancel"),
+      toast: document.getElementById("toast"),
+      installTip: document.getElementById("installTip"),
+      installDismiss: document.getElementById("installDismiss"),
+      settings: document.getElementById("settings"),
+      settingsToggle: document.getElementById("settingsToggle"),
+    };
+
+    let pollTimer = null;
+    let toastTimer = null;
+    let sheetMode = null;
+    let sheetOpen = false;
+    let configCache = {};
+    let live = { state: "off", watts: 0, overEnergy: 0, heldOff: false, dacHold: false, equipCal: false };
+    let equipCalWasActive = false;
+    let equipCalArmed = false;
+    let equipCalArmTimer = null;
+    let pollInFlight = false;
+    let lastInfoTs = 0;
+    let pollGeneration = 0;
+    let configPollCounter = 0;
+    let pendingPoll = null; // null | false | true (forceConfig)
+    let stepRepeatTimer = null;
+    let stepRepeatDelay = null;
+    const STEP_REPEAT_START_MS = 380;
+    const STEP_REPEAT_MS = 120;
+    const WATT_STEP = 0.5;
+    const ENERGY_STEP = 1;
+    const DAC_COUNTS_MAX = 255;
+    const DAC_MV_MAX = 3300;
+    const DAC_V_MAX = DAC_MV_MAX / 1000;
+    const DAC_STEP_V = DAC_V_MAX / DAC_COUNTS_MAX; // ~12.94 mV, one 8-bit count
+    const LOAD_LIMIT_STEP = 0.01;
+    const WATT_MIN = 0.5;
+    const ENERGY_MIN = 0;
+    const LOAD_LIMIT_MIN = 0;
+    const LOAD_LIMIT_MAX = 99;
+    let stepPostChain = Promise.resolve();
+
+    // Match firmware (both round to nearest, so counts -> mV -> counts is lossless and
+    // +/- always moves exactly one 8-bit DAC count, ~12.9 mV).
+    function dacMvToCounts(mv) {
+      const clamped = Math.max(0, Math.min(DAC_MV_MAX, Math.round(Number(mv) || 0)));
+      return Math.round((DAC_COUNTS_MAX * clamped) / DAC_MV_MAX);
+    }
+
+    function dacCountsToMv(counts) {
+      const c = Math.max(0, Math.min(DAC_COUNTS_MAX, Math.round(Number(counts) || 0)));
+      return Math.round((c * DAC_MV_MAX) / DAC_COUNTS_MAX);
+    }
+
+    // FB DAC "auto" = wattage-based regulation; otherwise the spinner drives the DAC.
+    function isDacAuto() {
+      return configCache.fb_dac_auto !== "0";
+    }
+
+    // fb_dac_off = DAC fully disabled (GPIO25 Hi-Z) in every state.
+    function isDacDisabled() {
+      return configCache.fb_dac_off === "1";
+    }
+
+    function quantizeDacMv(mv) {
+      return dacCountsToMv(dacMvToCounts(mv));
+    }
+
+    const sheetModes = {
+      watt: {
+        title: "Watt limit",
+        label: "Watts (W)",
+        step: "0.1",
+        field: "watt_limit",
+        display: (c) => Number(c.watt_limit).toFixed(1),
+        parse: (v) => v,
+        live: "wattage",
+      },
+      load_limit: {
+        title: "Load limit",
+        label: "Volts — over-limit energy only counts at or below this",
+        step: "0.01",
+        field: "load_limit",
+        display: (c) => Number(c.load_limit).toFixed(2),
+        parse: (v) => v,
+        suffix: " V",
+      },
+      energy: {
+        title: "Energy limit",
+        label: "Joules (J)",
+        step: "1",
+        field: "over_threshold_energy_limit",
+        display: (c) => Number(c.over_threshold_energy_limit_J).toFixed(0),
+        parse: (v) => v,
+        live: "over_threshold",
+      },
+      zero: {
+        title: "Base voltage",
+        label: "Zero offset (V)",
+        step: "0.001",
+        field: "zero_voltage",
+        display: (c) => Number(c.zero_voltage).toFixed(3),
+        parse: (v) => v,
+        live: "zero",
+        suffix: " V",
+      },
+      equip_detect_w: {
+        title: "Equip margin",
+        label: "Watts above idle curve (or absolute threshold if idle intercept/slope are 0)",
+        step: "0.5",
+        field: "equip_detect_w",
+        display: (c) => Number(c.equip_detect_w).toFixed(1),
+        parse: (v) => String(Math.max(0, Number(v) || 0)),
+        suffix: " W",
+      },
+      equip_idle_slope: {
+        title: "Idle slope",
+        label: "No-equipment watts per load volt",
+        step: "0.001",
+        field: "equip_idle_slope",
+        display: (c) => Number(c.equip_idle_slope || 0).toFixed(4),
+        parse: (v) => v,
+        suffix: " W/V",
+      },
+      equip_idle_intercept: {
+        title: "Idle intercept",
+        label: "No-equipment watts at 0 V (idle = slope·V + intercept)",
+        step: "0.01",
+        field: "equip_idle_intercept",
+        display: (c) => Number(c.equip_idle_intercept || 0).toFixed(2),
+        parse: (v) => v,
+        suffix: " W",
+      },
+      fb_dac_cal_slope: {
+        title: "DAC cal slope",
+        label: "Magnitude (stored/used as negative)",
+        step: "0.0001",
+        field: "fb_dac_cal_slope",
+        display: (c) => Math.abs(Number(c.fb_dac_cal_slope) || 0).toFixed(6),
+        parse: (v) => String(-Math.abs(Number(v) || 0)),
+        suffix: "",
+        prefix: "−",
+      },
+      fb_dac_cal_intercept: {
+        title: "DAC cal intercept",
+        label: "Intercept (V)",
+        step: "0.001",
+        field: "fb_dac_cal_intercept",
+        display: (c) => Number(c.fb_dac_cal_intercept).toFixed(4),
+        parse: (v) => v,
+        suffix: " V",
+      },
+      fb_dac_cal_baseline: {
+        title: "DAC off baseline",
+        label: "Measured V with DAC off",
+        step: "0.001",
+        field: "fb_dac_cal_baseline",
+        display: (c) => Number(c.fb_dac_cal_baseline).toFixed(4),
+        parse: (v) => v,
+        suffix: " V",
+      },
+      fb_dac_min_v: {
+        title: "DAC min at baseline",
+        label: "Min DAC setpoint (V)",
+        step: "0.001",
+        field: "fb_dac_min_mv",
+        display: (c) => (Number(c.fb_dac_min_mv) / 1000).toFixed(3),
+        parse: (v) => String(Math.max(0, Math.min(3300, Math.round(Number(v) * 1000)))),
+        suffix: " V",
+      },
+      fb_dac_max_v: {
+        title: "DAC max (linear end)",
+        label: "Max DAC setpoint (V)",
+        step: "0.001",
+        field: "fb_dac_max_mv",
+        display: (c) => (Number(c.fb_dac_max_mv ?? 3300) / 1000).toFixed(3),
+        parse: (v) => String(Math.max(0, Math.min(3300, Math.round(Number(v) * 1000)))),
+        suffix: " V",
+      },
+      sensitivity: {
+        title: "Sensitivity",
+        label: "mV per amp",
+        step: "0.01",
+        field: "sensitivity_mv_per_a",
+        display: (c) => Number(c.sensitivity_mv_per_a).toFixed(2),
+        parse: (v) => v,
+        suffix: " mV/A",
+      },
+      fb_dac_v: {
+        title: "FB DAC voltage",
+        label: "Volts (8-bit DAC, ~12.9 mV steps)",
+        step: String(DAC_STEP_V),
+        field: "fb_dac_mv",
+        display: (c) => (dacCountsToMv(dacMvToCounts(Number(c.fb_dac_mv) || 0)) / 1000).toFixed(3),
+        parse: (v) => {
+          const mv = Math.max(0, Math.min(DAC_MV_MAX, Math.round(Number(v) * 1000)));
+          return String(dacCountsToMv(dacMvToCounts(mv)));
+        },
+        suffix: " V",
+      },
+    };
+
+    function isStandalone() {
+      return window.matchMedia("(display-mode: standalone)").matches
+        || window.matchMedia("(display-mode: fullscreen)").matches
+        || window.navigator.standalone === true;
+    }
+
+    function setAppHeight() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty("--app-h", Math.round(h) + "px");
+    }
+
+    function setupInstallTip() {
+      if (isStandalone() || localStorage.getItem("mach_install_tip") === "1") return;
+      els.installTip.classList.add("show");
+    }
+
+    setAppHeight();
+    window.addEventListener("resize", setAppHeight);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", setAppHeight);
+      window.visualViewport.addEventListener("scroll", setAppHeight);
+    }
+    setupInstallTip();
+    els.installDismiss.addEventListener("click", () => {
+      localStorage.setItem("mach_install_tip", "1");
+      els.installTip.classList.remove("show");
+      setAppHeight();
+    });
+
+    els.lanIpDismiss.addEventListener("click", () => {
+      setLanIpDismissed();
+      els.lanIpBanner.hidden = true;
+      els.lanIpBanner.classList.remove("show", "softap");
+    });
+
+    function parseKv(text) {
+      const out = {};
+      for (const line of text.trim().split("\n")) {
+        const i = line.indexOf("=");
+        if (i > 0) out[line.slice(0, i)] = line.slice(i + 1);
+      }
+      return out;
+    }
+
+    function toast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2400);
+    }
+
+    const BLE_MODE = true;
+    const BLE_SERVICE_UUID = "7d2e0001-6d61-6368-7632-000000000001";
+    const BLE_CMD_UUID = "7d2e0002-6d61-6368-7632-000000000001";
+    const BLE_RESP_UUID = "7d2e0003-6d61-6368-7632-000000000001";
+    const BLE_FLAG_FIRST = 0x01;
+    const BLE_FLAG_LAST = 0x02;
+    const BLE_WRITE_CHUNK = 18; // Safe even at default 23-byte ATT MTU
+    const bleEnc = new TextEncoder();
+    const bleDec = new TextDecoder();
+
+    const ble = {
+      device: null,
+      server: null,
+      cmdChar: null,
+      respChar: null,
+      reqId: 0,
+      queue: Promise.resolve(),
+      pending: new Map(), // reqId -> { chunks: Uint8Array[], resolve, reject, timer }
+      connected: false,
+    };
+
+    function updateBleBanner(state, text) {
+      if (!BLE_MODE) return;
+      els.bleBanner.hidden = false;
+      els.bleBanner.classList.add("show");
+      els.bleBanner.classList.toggle("connected", state === "connected");
+      els.bleBanner.classList.toggle("err", state === "err");
+      els.bleBannerText.textContent = text;
+      const wifiOff = state === "connected";
+      els.wifiOffBtn.hidden = !wifiOff;
+      if (state === "connected") {
+        els.bleConnectBtn.textContent = "Disconnect";
+        els.bleConnectBtn.disabled = false;
+      } else if (state === "connecting") {
+        els.bleConnectBtn.textContent = "Connecting…";
+        els.bleConnectBtn.disabled = true;
+      } else {
+        els.bleConnectBtn.textContent = "Connect BLE";
+        els.bleConnectBtn.disabled = !navigator.bluetooth;
+      }
+    }
+
+    function bleFailAll(reason) {
+      for (const [, p] of ble.pending) {
+        clearTimeout(p.timer);
+        p.reject(new Error(reason));
+      }
+      ble.pending.clear();
+    }
+
+    function onBleNotify(ev) {
+      const dv = ev.target.value;
+      if (!dv || dv.byteLength < 2) return;
+      const reqId = dv.getUint8(0);
+      const flags = dv.getUint8(1);
+      const entry = ble.pending.get(reqId);
+      if (!entry) return;
+      if (flags & BLE_FLAG_FIRST) entry.chunks = [];
+      entry.chunks.push(new Uint8Array(dv.buffer, dv.byteOffset + 2, dv.byteLength - 2));
+      if (flags & BLE_FLAG_LAST) {
+        clearTimeout(entry.timer);
+        ble.pending.delete(reqId);
+        let total = 0;
+        for (const c of entry.chunks) total += c.length;
+        const merged = new Uint8Array(total);
+        let off = 0;
+        for (const c of entry.chunks) {
+          merged.set(c, off);
+          off += c.length;
+        }
+        entry.resolve(bleDec.decode(merged));
+      }
+    }
+
+    function stopPolling() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function startPolling() {
+      stopPolling();
+      poll(true);
+      pollTimer = setInterval(poll, POLL_MS);
+    }
+
+    async function bleConnect() {
+      if (!navigator.bluetooth) {
+        updateBleBanner(
+          "err",
+          "Web Bluetooth is not available here — use Chrome on Android (or desktop Chrome/Edge)."
+        );
+        return;
+      }
+      try {
+        updateBleBanner("connecting", "Scanning for Mach over BLE…");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [BLE_SERVICE_UUID] }],
+        });
+        ble.device = device;
+        device.addEventListener("gattserverdisconnected", () => {
+          ble.connected = false;
+          ble.server = null;
+          ble.cmdChar = null;
+          ble.respChar = null;
+          stopPolling();
+          bleFailAll("BLE disconnected");
+          updateBleBanner("disconnected", "Bluetooth disconnected");
+          els.statusLine.textContent = "BLE disconnected";
+          els.statusLine.classList.add("err");
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+        const cmdChar = await service.getCharacteristic(BLE_CMD_UUID);
+        const respChar = await service.getCharacteristic(BLE_RESP_UUID);
+        respChar.addEventListener("characteristicvaluechanged", onBleNotify);
+        await respChar.startNotifications();
+        ble.server = server;
+        ble.cmdChar = cmdChar;
+        ble.respChar = respChar;
+        ble.connected = true;
+        updateBleBanner("connected", "BLE connected: " + (device.name || "mach"));
+        els.statusLine.classList.remove("err");
+        startPolling();
+      } catch (err) {
+        ble.connected = false;
+        updateBleBanner("err", err.message || "BLE connect failed");
+      }
+    }
+
+    function bleDisconnect() {
+      if (ble.device && ble.device.gatt && ble.device.gatt.connected) {
+        ble.device.gatt.disconnect();
+      }
+    }
+
+    function bleRequest(method, path, bodyStr) {
+      if (!ble.connected || !ble.cmdChar) {
+        return Promise.reject(new Error("BLE not connected"));
+      }
+      const run = () =>
+        new Promise(async (resolve, reject) => {
+          if (!ble.connected || !ble.cmdChar) {
+            reject(new Error("BLE not connected"));
+            return;
+          }
+          const reqId = (ble.reqId = (ble.reqId + 1) & 0xff);
+          const payload = bleEnc.encode(
+            bodyStr ? `${method} ${path}\n${bodyStr}` : `${method} ${path}`
+          );
+          const timer = setTimeout(() => {
+            ble.pending.delete(reqId);
+            reject(new Error("BLE timeout"));
+          }, 5000);
+          ble.pending.set(reqId, { chunks: [], resolve, reject, timer });
+
+          try {
+            const totalChunks = Math.max(1, Math.ceil(payload.length / BLE_WRITE_CHUNK));
+            for (let i = 0; i < totalChunks; i++) {
+              const slice = payload.subarray(i * BLE_WRITE_CHUNK, (i + 1) * BLE_WRITE_CHUNK);
+              const pkt = new Uint8Array(2 + slice.length);
+              pkt[0] = reqId;
+              pkt[1] =
+                (i === 0 ? BLE_FLAG_FIRST : 0) | (i + 1 === totalChunks ? BLE_FLAG_LAST : 0);
+              pkt.set(slice, 2);
+              await ble.cmdChar.writeValueWithoutResponse(pkt);
+            }
+          } catch (err) {
+            clearTimeout(timer);
+            ble.pending.delete(reqId);
+            reject(err);
+          }
+        });
+
+      const next = ble.queue.then(run, run);
+      ble.queue = next.catch(() => {});
+      return next.then((raw) => {
+        const nl = raw.indexOf("\n");
+        const status = Number(nl >= 0 ? raw.slice(0, nl) : raw) || 500;
+        const text = nl >= 0 ? raw.slice(nl + 1) : "";
+        if (status < 200 || status >= 300) {
+          throw new Error(text.trim() || `BLE ${status}`);
+        }
+        return parseKv(text);
+      });
+    }
+
+    async function apiGet(path) {
+      if (BLE_MODE) return bleRequest("GET", path, "");
+      const res = await fetch(path, { cache: "no-store" });
+      const text = await res.text();
+      if (!res.ok) throw new Error(text.trim() || `HTTP ${res.status}`);
+      return parseKv(text);
+    }
+
+    async function apiPost(path, body) {
+      const encoded = new URLSearchParams(body).toString();
+      if (BLE_MODE) return bleRequest("POST", path, encoded);
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: encoded,
+      });
+      const text = await res.text();
+      if (!res.ok) throw new Error(text.trim() || `HTTP ${res.status}`);
+      return parseKv(text);
+    }
+
+    function pct(value, limit) {
+      if (!limit || limit <= 0) return 0;
+      return Math.min(100, Math.max(0, (value / limit) * 100));
+    }
+
+    const LAN_IP_DISMISS_KEY = "mach_lan_ip_dismissed";
+
+    function lanIpDismissed() {
+      try {
+        return localStorage.getItem(LAN_IP_DISMISS_KEY) === "1";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function setLanIpDismissed() {
+      try {
+        localStorage.setItem(LAN_IP_DISMISS_KEY, "1");
+      } catch (_) {}
+    }
+
+    function updateLanIpBanner(info) {
+      if (BLE_MODE) {
+        els.lanIpBanner.hidden = true;
+        els.lanIpBanner.classList.remove("show");
+        return;
+      }
+      const sta = (info && info.sta_ip) || "";
+      if (!sta || sta === "0.0.0.0" || lanIpDismissed()) {
+        els.lanIpBanner.hidden = true;
+        els.lanIpBanner.classList.remove("show");
+        return;
+      }
+      const url = "http://" + sta + "/";
+      els.lanIpLink.textContent = url;
+      els.lanIpLink.href = url;
+      els.lanIpBanner.hidden = false;
+      els.lanIpBanner.classList.add("show");
+      els.lanIpLabel.textContent = "This device";
+      els.lanIpHint.textContent = "";
+      els.lanIpDismiss.hidden = false;
+    }
+
+    function updateEquipCalUi(active, pct, status, rms) {
+      const btn = els.equipIdleCalBtn;
+      const statusEl = els.equipIdleCalStatus;
+      if (active) {
+        btn.textContent = "Cancel";
+        btn.disabled = false;
+        statusEl.hidden = false;
+        let line = "Calibrating " + pct + "%";
+        if (status) line += " — " + status;
+        statusEl.textContent = line;
+        els.modeBtn.disabled = true;
+        equipCalWasActive = true;
+      } else {
+        btn.textContent = equipCalArmed ? "Confirm: no load?" : "Start";
+        btn.disabled = false;
+        els.modeBtn.disabled = false;
+        if (status && status !== "idle") {
+          statusEl.hidden = false;
+          let line = status;
+          if (Number.isFinite(rms) && rms > 0) {
+            line += " (rms " + rms.toFixed(2) + " W)";
+          }
+          statusEl.textContent = line;
+        } else if (!equipCalWasActive) {
+          statusEl.hidden = true;
+          statusEl.textContent = "";
+        }
+        if (equipCalWasActive && status && status.startsWith("done")) {
+          toast("Idle curve saved");
+          equipCalWasActive = false;
+        } else if (equipCalWasActive && !active) {
+          equipCalWasActive = false;
+        }
+      }
+    }
+
+    function applyState(state, overEnergy, dacHold, heldOff) {
+      const isHold = state === "hold";
+      const isNoMach = state === "no_machine";
+      const isReduced = isHold || isNoMach || !!dacHold;
+
+      els.app.classList.remove("state-off", "state-on");
+      els.app.classList.toggle("state-on", state === "on");
+      els.app.classList.toggle("state-off", state !== "on");
+      els.app.classList.toggle("dac-hold", isReduced);
+      els.app.classList.toggle("over-limit", state === "on" && overEnergy > 0 && !isReduced);
+
+      const stateLabels = {
+        on: "On",
+        off: "Off",
+        hold: "Hold",
+        no_machine: "No Mach",
+      };
+      els.stateBtn.textContent = stateLabels[state] || state;
+      // Button toggles the power-path relay: cut it (-> Off) or close it (state is then sensed).
+      els.stateBtn.setAttribute(
+        "aria-label",
+        heldOff ? "Turn power on (relay closed, state sensed)" : "Cut power (relay open)"
+      );
+      els.stateBtn.title = heldOff ? "Relay open - tap to turn on" : "Tap to cut power (relay open)";
+
+      // NO-MACH shows only the state button (tap = cut power -> OFF); no hold/release button.
+      const showMode = state !== "off" && !isNoMach;
+      els.modeBtn.hidden = !showMode;
+      if (showMode) {
+        let modeLabel = "Go";
+        if (isHold) modeLabel = "Release";
+        else if (overEnergy > 0) modeLabel = "Over";
+        els.modeBtn.textContent = modeLabel;
+        els.modeBtn.setAttribute(
+          "aria-label",
+          isReduced ? "Release hold (go)" : "Enter hold"
+        );
+      }
+
+      els.dacHoldBadge.textContent = isNoMach ? "NO-MACH" : "HOLD";
+      els.dacHoldBadge.classList.toggle("show", isReduced);
+    }
+
+    function setTapEdit(el, text) {
+      if (sheetOpen && sheetMode && el.id && sheetModes[sheetMode] && el === getTapEl(sheetMode)) {
+        return;
+      }
+      el.textContent = text;
+    }
+
+    function bumpLimit(el) {
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump");
+    }
+
+    function roundWatt(v) {
+      return Math.round(v * 2) / 2;
+    }
+
+    function dacMinV() {
+      return Math.max(0, quantizeDacMv(Number(configCache.fb_dac_min_mv) || 0) / 1000);
+    }
+
+    function dacMinCounts() {
+      return dacMvToCounts(Number(configCache.fb_dac_min_mv) || 0);
+    }
+
+    function roundLoadLimit(v) {
+      return Math.round(v * 100) / 100;
+    }
+
+    function updateStepperButtons() {
+      const wattLimit = Number(configCache.watt_limit) || 0;
+      const loadLimit = Number(configCache.load_limit) || 0;
+      const energyLimit = Number(configCache.over_threshold_energy_limit_J) || 0;
+      const counts = dacMvToCounts(Number(configCache.fb_dac_mv) || 0);
+      const minCounts = dacMinCounts();
+      els.wattDown.disabled = wattLimit <= WATT_MIN;
+      els.loadLimitDown.disabled = loadLimit <= LOAD_LIMIT_MIN;
+      els.loadLimitUp.disabled = loadLimit >= LOAD_LIMIT_MAX - 1e-9;
+      els.energyDown.disabled = energyLimit <= ENERGY_MIN;
+      const dacLocked = isDacAuto() || isDacDisabled();
+      els.dacDown.disabled = dacLocked || counts <= minCounts;
+      els.dacUp.disabled = dacLocked || counts >= DAC_COUNTS_MAX;
+      els.fbDacVoltageVal.disabled = dacLocked;
+    }
+
+    function applyLimitStep(mode, delta) {
+      const spec = sheetModes[mode];
+      let step, min, max, current, next, displayEl, cacheKey, digits;
+      if (mode === "watt") {
+        step = WATT_STEP;
+        min = WATT_MIN;
+        max = Infinity;
+        current = Number(configCache.watt_limit) || 0;
+        next = roundWatt(Math.max(min, current + delta * step));
+        displayEl = els.wattLimitVal;
+        cacheKey = "watt_limit";
+        digits = 1;
+      } else if (mode === "load_limit") {
+        step = LOAD_LIMIT_STEP;
+        min = LOAD_LIMIT_MIN;
+        max = LOAD_LIMIT_MAX;
+        current = Number(configCache.load_limit) || 0;
+        next = roundLoadLimit(Math.max(min, Math.min(max, current + delta * step)));
+        displayEl = els.loadLimitVal;
+        cacheKey = "load_limit";
+        digits = 2;
+      } else {
+        step = ENERGY_STEP;
+        min = ENERGY_MIN;
+        max = Infinity;
+        current = Number(configCache.over_threshold_energy_limit_J) || 0;
+        next = Math.max(min, current + delta * step);
+        displayEl = els.energyLimitVal;
+        cacheKey = "over_threshold_energy_limit_J";
+        digits = 0;
+      }
+
+      if (next === current) return;
+
+      const prevText = displayEl.textContent;
+      displayEl.textContent = next.toFixed(digits);
+      bumpLimit(displayEl);
+      configCache = { ...configCache, [cacheKey]: String(next) };
+      updateStepperButtons();
+
+      const savedCurrent = current;
+      const savedPrevText = prevText;
+      stepPostChain = stepPostChain.then(async () => {
+        try {
+          await apiPost("/config", { [spec.field]: String(next) });
+          if (!sheetOpen) {
+            els.statusLine.textContent = "Updated " + new Date().toLocaleTimeString();
+            els.statusLine.classList.remove("err");
+          }
+          poll(true);
+        } catch (err) {
+          displayEl.textContent = savedPrevText;
+          configCache = { ...configCache, [cacheKey]: String(savedCurrent) };
+          updateStepperButtons();
+          toast(err.message || "Update failed");
+        }
+      });
+    }
+
+    function applyDacStep(delta) {
+      if (isDacDisabled()) {
+        toast("DAC is Hi-Z - tap the DAC button for manual");
+        return;
+      }
+      if (isDacAuto()) {
+        toast("Auto is on - turn it off to set the DAC by hand");
+        return;
+      }
+      const minCounts = dacMinCounts();
+      const currentMv = Number(configCache.fb_dac_mv) || 0;
+      const currentCounts = dacMvToCounts(currentMv);
+      const nextCounts = Math.max(minCounts, Math.min(DAC_COUNTS_MAX, currentCounts + delta));
+      if (nextCounts === currentCounts) return;
+
+      const nextMv = dacCountsToMv(nextCounts);
+      const nextV = nextMv / 1000;
+      const prevText = els.fbDacVoltageVal.textContent;
+      const prevMv = configCache.fb_dac_mv;
+      setTapEdit(els.fbDacVoltageVal, nextV.toFixed(3));
+      bumpLimit(els.fbDacVoltageVal);
+      configCache = { ...configCache, fb_dac_mv: String(nextMv) };
+      updateStepperButtons();
+
+      stepPostChain = stepPostChain.then(async () => {
+        try {
+          // One-count hardware step on device.
+          await apiPost("/config", { fb_dac_step: String(delta) });
+          if (!sheetOpen) {
+            els.statusLine.textContent = "Updated " + new Date().toLocaleTimeString();
+            els.statusLine.classList.remove("err");
+          }
+          poll(true);
+        } catch (err) {
+          els.fbDacVoltageVal.textContent = prevText;
+          configCache = { ...configCache, fb_dac_mv: prevMv };
+          updateStepperButtons();
+          toast(err.message || "Update failed");
+        }
+      });
+    }
+
+    function clearStepRepeat() {
+      clearTimeout(stepRepeatDelay);
+      clearInterval(stepRepeatTimer);
+      stepRepeatDelay = null;
+      stepRepeatTimer = null;
+    }
+
+    function bindStepper(downEl, upEl, onStep) {
+      const startRepeat = (delta) => {
+        clearStepRepeat();
+        onStep(delta);
+        stepRepeatDelay = setTimeout(() => {
+          stepRepeatTimer = setInterval(() => onStep(delta), STEP_REPEAT_MS);
+        }, STEP_REPEAT_START_MS);
+      };
+
+      const bindBtn = (el, delta) => {
+        el.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          if (el.disabled) return;
+          startRepeat(delta);
+        });
+        ["pointerup", "pointercancel", "pointerleave"].forEach((evt) => {
+          el.addEventListener(evt, clearStepRepeat);
+        });
+      };
+
+      bindBtn(downEl, -1);
+      bindBtn(upEl, 1);
+    }
+
+    function getTapEl(mode) {
+      const map = {
+        watt: els.wattLimitVal,
+        load_limit: els.loadLimitVal,
+        energy: els.energyLimitVal,
+        zero: els.zeroVal,
+        equip_detect_w: els.equipDetectVal,
+        equip_idle_slope: els.equipIdleSlopeVal,
+        equip_idle_intercept: els.equipIdleInterceptVal,
+        fb_dac_cal_slope: els.dacCalSlopeVal,
+        fb_dac_cal_intercept: els.dacCalInterceptVal,
+        fb_dac_cal_baseline: els.dacCalBaselineVal,
+        fb_dac_min_v: els.dacMinVal,
+        fb_dac_max_v: els.dacMaxVal,
+        sensitivity: els.sensitivityVal,
+        fb_dac_v: els.fbDacVoltageVal,
+      };
+      return map[mode];
+    }
+
+    function render(info, config) {
+      if (config) configCache = config;
+      const ts = Number(info.ts_ms);
+      if (Number.isFinite(ts)) {
+        if (ts < lastInfoTs) return; // older than what we already painted
+        lastInfoTs = ts;
+      }
+
+      const state = info.state || "off";
+      const watts = Number(info.watts) || 0;
+      const amps = Number(info.amps) || 0;
+      const overEnergy = Number(info.over_threshold_energy_J) || 0;
+      const cycleEnergy = Number(info.on_cycle_energy_J) || 0;
+      const onCycleTime = Number(info.on_cycle_time_s) || 0;
+      const wattLimit = Number(configCache.watt_limit) || 0;
+      const energyLimit = Number(configCache.over_threshold_energy_limit_J) || 0;
+      const dacHold = info.dac_hold === "1" || info.dac_hold === 1;
+      const equipCal =
+        info.equip_cal === "1" ||
+        info.equip_cal === 1 ||
+        configCache.equip_cal === "1" ||
+        configCache.equip_cal === 1;
+      const equipCalPct = Number(info.equip_cal_pct ?? configCache.equip_cal_pct) || 0;
+      const equipCalStatus =
+        info.equip_cal_status || configCache.equip_cal_status || "";
+      const equipCalRms = Number(info.equip_cal_rms ?? configCache.equip_cal_rms);
+
+      live = {
+        state,
+        watts,
+        overEnergy,
+        heldOff: info.held_off === "1" || info.held_off === 1,
+        dacHold,
+        equipCal,
+      };
+
+      applyState(state, overEnergy, dacHold, live.heldOff);
+      updateEquipCalUi(equipCal, equipCalPct, equipCalStatus, equipCalRms);
+      updateLanIpBanner(info);
+
+      els.wattsVal.textContent = watts.toFixed(1);
+      setTapEdit(els.wattLimitVal, wattLimit.toFixed(1));
+      setTapEdit(
+        els.loadLimitVal,
+        Number.isFinite(Number(configCache.load_limit))
+          ? Number(configCache.load_limit).toFixed(2)
+          : "—"
+      );
+      els.ampsVal.textContent = amps.toFixed(2);
+      els.onCycleTimeVal.textContent = onCycleTime.toFixed(1);
+      els.wattBar.style.width = pct(watts, wattLimit) + "%";
+
+      const energyCounting =
+        configCache.energy_counting !== "0" && configCache.energy_counting !== 0;
+      els.energyBtn.classList.toggle("is-paused", !energyCounting);
+      els.energyBtn.setAttribute("aria-pressed", energyCounting ? "true" : "false");
+      els.energyBtn.setAttribute(
+        "aria-label",
+        energyCounting ? "Pause energy counting" : "Resume energy counting"
+      );
+      const energySection = els.energyBtn.closest("section.metric");
+      if (energySection) energySection.classList.toggle("energy-paused", !energyCounting);
+
+      els.overEnergyVal.textContent = overEnergy.toFixed(1);
+      setTapEdit(els.energyLimitVal, energyLimit.toFixed(0));
+      els.cycleEnergyVal.textContent = cycleEnergy.toFixed(0);
+      els.energyBar.style.width = pct(overEnergy, energyLimit) + "%";
+
+      setTapEdit(els.zeroVal, sheetModes.zero.display(configCache) + (sheetModes.zero.suffix || ""));
+      setTapEdit(
+        els.equipDetectVal,
+        sheetModes.equip_detect_w.display(configCache) + " W"
+      );
+      setTapEdit(
+        els.equipIdleSlopeVal,
+        sheetModes.equip_idle_slope.display(configCache) + " W/V"
+      );
+      setTapEdit(
+        els.equipIdleInterceptVal,
+        sheetModes.equip_idle_intercept.display(configCache) + " W"
+      );
+      const liveLoad =
+        info.load_voltage != null
+          ? Number(info.load_voltage)
+          : Number(configCache.load_voltage);
+      els.loadVoltageVal.textContent = Number.isFinite(liveLoad)
+        ? liveLoad.toFixed(2)
+        : "—";
+      setTapEdit(
+        els.dacCalSlopeVal,
+        "−" + sheetModes.fb_dac_cal_slope.display(configCache)
+      );
+      setTapEdit(
+        els.dacCalInterceptVal,
+        sheetModes.fb_dac_cal_intercept.display(configCache) + " V"
+      );
+      setTapEdit(
+        els.dacCalBaselineVal,
+        sheetModes.fb_dac_cal_baseline.display(configCache) + " V"
+      );
+      setTapEdit(els.dacMinVal, sheetModes.fb_dac_min_v.display(configCache) + " V");
+      setTapEdit(els.dacMaxVal, sheetModes.fb_dac_max_v.display(configCache) + " V");
+      setTapEdit(els.sensitivityVal, sheetModes.sensitivity.display(configCache) + " mV/A");
+      setTapEdit(els.currentInvertVal, configCache.current_invert === "1" ? "Inverted" : "Normal");
+      const dacAuto =
+        info.fb_dac_auto != null
+          ? info.fb_dac_auto === "1" || info.fb_dac_auto === 1
+          : configCache.fb_dac_auto !== "0";
+      configCache = { ...configCache, fb_dac_auto: dacAuto ? "1" : "0" };
+      // Show the live DAC from /info while the firmware drives it (auto, or manual in ON) so a
+      // delayed /config can't rewind it. Otherwise (manual, not ON) show the manual setpoint.
+      if (info.fb_dac_mv != null && (dacAuto || state === "on")) {
+        configCache = { ...configCache, fb_dac_mv: String(info.fb_dac_mv) };
+      }
+      if (info.fb_dac_off != null) {
+        configCache = { ...configCache, fb_dac_off: String(info.fb_dac_off) };
+      }
+      const dacOff = isDacDisabled();
+      setTapEdit(els.fbDacVoltageVal, sheetModes.fb_dac_v.display(configCache));
+
+      els.dacPane.classList.toggle("on", dacAuto && !dacOff);
+      els.dacPane.classList.toggle("dac-disabled", dacOff);
+      els.dacModeLabel.textContent = dacOff
+        ? "DAC Hi-Z"
+        : dacAuto
+          ? "DAC auto"
+          : "DAC manual";
+      const modeName = dacOff ? "Hi-Z (off)" : dacAuto ? "auto" : "manual";
+      const nextName = dacOff ? "manual" : dacAuto ? "Hi-Z (off)" : "auto";
+      els.fbDacToggle.setAttribute("aria-pressed", dacOff ? "false" : "true");
+      els.fbDacToggle.setAttribute("aria-label", "DAC " + modeName + " - tap for " + nextName);
+      els.fbDacToggle.title =
+        "DAC " + modeName + ". Tap for " + nextName + "." +
+        (dacOff ? " (GPIO25 released: no regulation, HOLD cannot lower the voltage.)" : "");
+
+      updateStepperButtons();
+      if (!sheetOpen) {
+        els.statusLine.textContent = "Updated " + new Date().toLocaleTimeString();
+        els.statusLine.classList.remove("err");
+      }
+    }
+
+    async function poll(forceConfig) {
+      // Only one in-flight poll. Queue at most one follow-up so we never build
+      // a backlog of stale /info responses on a slow phone radio.
+      if (pollInFlight) {
+        if (forceConfig) pendingPoll = true;
+        else if (pendingPoll === null) pendingPoll = false;
+        return;
+      }
+      pollInFlight = true;
+      const gen = ++pollGeneration;
+      try {
+        const wantConfig =
+          forceConfig ||
+          !Object.keys(configCache).length ||
+          configPollCounter++ % CONFIG_POLL_EVERY === 0;
+        const infoPromise = apiGet("/info");
+        const configPromise = wantConfig ? apiGet("/config") : Promise.resolve(null);
+        const [info, config] = await Promise.all([infoPromise, configPromise]);
+        if (gen !== pollGeneration) return;
+        render(info, config);
+      } catch (err) {
+        if (!sheetOpen) {
+          els.statusLine.textContent = err.message || "Connection lost";
+          els.statusLine.classList.add("err");
+        }
+      } finally {
+        pollInFlight = false;
+        if (pendingPoll !== null) {
+          const again = pendingPoll;
+          pendingPoll = null;
+          poll(again);
+        }
+      }
+    }
+
+    function updateLiveButton(mode) {
+      const spec = sheetModes[mode];
+      if (!spec.live) {
+        els.sheetLive.style.display = "none";
+        return;
+      }
+      els.sheetLive.style.display = "";
+      if (spec.live === "wattage") {
+        els.sheetLive.disabled = live.state !== "on";
+        els.sheetLive.textContent = "Use live power (" + live.watts.toFixed(1) + " W)";
+      } else if (spec.live === "over_threshold") {
+        els.sheetLive.disabled = live.state !== "on" || live.overEnergy <= 0;
+        els.sheetLive.textContent = "Use live over-limit (" + live.overEnergy.toFixed(1) + " J)";
+      } else if (spec.live === "zero") {
+        els.sheetLive.disabled = false;
+        els.sheetLive.textContent = "Calibrate from sensor";
+      }
+    }
+
+    function openSheet(mode) {
+      const spec = sheetModes[mode];
+      if (!spec) return;
+      sheetMode = mode;
+      sheetOpen = true;
+      els.sheetTitle.textContent = spec.title;
+      els.sheetLabel.textContent = spec.prefix
+        ? (spec.prefix + " " + spec.label)
+        : spec.label;
+      els.sheetInput.value = spec.display(configCache);
+      els.sheetInput.step = spec.step;
+      updateLiveButton(mode);
+      els.sheetBackdrop.classList.add("open");
+      els.sheet.classList.add("open");
+      els.sheetInput.focus();
+      els.sheetInput.select();
+    }
+
+    function closeSheet() {
+      sheetMode = null;
+      sheetOpen = false;
+      els.sheetBackdrop.classList.remove("open");
+      els.sheet.classList.remove("open");
+      els.sheetLive.style.display = "";
+    }
+
+    async function saveSheetValue() {
+      const spec = sheetModes[sheetMode];
+      const raw = els.sheetInput.value;
+      if (raw === "" || Number(raw) < 0) {
+        toast("Enter a valid number");
+        return;
+      }
+      try {
+        const body = { [spec.field]: spec.parse(raw) };
+        await apiPost("/config", body);
+        closeSheet();
+        toast("Saved");
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Save failed");
+      }
+    }
+
+    async function useLiveReading() {
+      const spec = sheetModes[sheetMode];
+      try {
+        if (spec.live === "wattage") {
+          await apiPost("/calibrate/wattage", {});
+          toast("Watt limit set to live power");
+        } else if (spec.live === "over_threshold") {
+          await apiPost("/calibrate/over_threshold", {});
+          toast("Energy limit set — mach stopped");
+        } else if (spec.live === "zero") {
+          await apiPost("/calibrate/zero", {});
+          toast("Base voltage calibrated");
+        }
+        closeSheet();
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Failed");
+      }
+    }
+
+    bindStepper(els.wattDown, els.wattUp, (d) => applyLimitStep("watt", d));
+    bindStepper(els.loadLimitDown, els.loadLimitUp, (d) => applyLimitStep("load_limit", d));
+    bindStepper(els.energyDown, els.energyUp, (d) => applyLimitStep("energy", d));
+    bindStepper(els.dacDown, els.dacUp, applyDacStep);
+
+    els.wattBtn.addEventListener("click", () => openSheet("watt"));
+    els.energyBtn.addEventListener("click", async () => {
+      const counting =
+        configCache.energy_counting !== "0" && configCache.energy_counting !== 0;
+      const next = counting ? "0" : "1";
+      try {
+        await apiPost("/config", { energy_counting: next });
+        configCache.energy_counting = next;
+        toast(next === "1" ? "Energy counting on" : "Energy counting paused");
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Failed");
+      }
+    });
+    els.wattLimitVal.addEventListener("click", () => openSheet("watt"));
+    els.loadLimitVal.addEventListener("click", () => openSheet("load_limit"));
+    els.energyLimitVal.addEventListener("click", () => openSheet("energy"));
+    els.zeroVal.addEventListener("click", () => openSheet("zero"));
+    els.equipDetectVal.addEventListener("click", () => openSheet("equip_detect_w"));
+    els.equipIdleSlopeVal.addEventListener("click", () => openSheet("equip_idle_slope"));
+    els.equipIdleInterceptVal.addEventListener("click", () => openSheet("equip_idle_intercept"));
+    els.dacCalSlopeVal.addEventListener("click", () => openSheet("fb_dac_cal_slope"));
+    els.dacCalInterceptVal.addEventListener("click", () => openSheet("fb_dac_cal_intercept"));
+    els.dacCalBaselineVal.addEventListener("click", () => openSheet("fb_dac_cal_baseline"));
+    els.dacMinVal.addEventListener("click", () => openSheet("fb_dac_min_v"));
+    els.dacMaxVal.addEventListener("click", () => openSheet("fb_dac_max_v"));
+    els.sensitivityVal.addEventListener("click", () => openSheet("sensitivity"));
+    els.currentInvertVal.addEventListener("click", async () => {
+      const next = configCache.current_invert === "1" ? "0" : "1";
+      try {
+        await apiPost("/config", { current_invert: next });
+        configCache = { ...configCache, current_invert: next };
+        toast(next === "1" ? "Current inverted" : "Current normal");
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Failed");
+      }
+    });
+    els.fbDacVoltageVal.addEventListener("click", () => {
+      if (isDacDisabled()) {
+        toast("DAC is Hi-Z - tap the DAC button for manual");
+        return;
+      }
+      if (isDacAuto()) {
+        toast("Auto is on - turn it off to set the DAC by hand");
+        return;
+      }
+      openSheet("fb_dac_v");
+    });
+    els.fbDacToggle.addEventListener("click", async () => {
+      // Cycle: Hi-Z/off -> manual -> auto -> Hi-Z/off.
+      let body, msg;
+      if (isDacDisabled()) {
+        body = { fb_dac_off: "0", fb_dac_auto: "0" };
+        msg = "DAC manual";
+      } else if (!isDacAuto()) {
+        body = { fb_dac_auto: "1" };
+        msg = "DAC auto";
+      } else {
+        body = { fb_dac_off: "1" };
+        msg = "DAC Hi-Z (off)";
+      }
+      try {
+        await apiPost("/config", body);
+        configCache = { ...configCache, ...body };
+        toast(msg);
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Failed");
+      }
+    });
+
+    els.settingsToggle.addEventListener("click", () => {
+      const open = els.settings.classList.toggle("open");
+      els.settingsToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) {
+        requestAnimationFrame(() => {
+          els.settings.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      }
+    });
+
+    els.sheetBackdrop.addEventListener("click", closeSheet);
+    els.sheetCancel.addEventListener("click", closeSheet);
+    els.sheetApply.addEventListener("click", saveSheetValue);
+    els.sheetLive.addEventListener("click", useLiveReading);
+
+    els.zeroBtn.addEventListener("click", async () => {
+      try {
+        await apiPost("/calibrate/zero", {});
+        toast("Base voltage calibrated");
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Calibration failed");
+      }
+    });
+
+    els.equipIdleCalBtn.addEventListener("click", async () => {
+      if (live.equipCal) {
+        try {
+          await apiPost("/calibrate/equip_idle", { cancel: "1" });
+          toast("Cancelling calibration");
+          poll(true);
+        } catch (err) {
+          toast(err.message || "Cancel failed");
+        }
+        return;
+      }
+      // Two-tap confirm (window.confirm is silently blocked in some embedded browsers).
+      if (!equipCalArmed) {
+        equipCalArmed = true;
+        els.equipIdleCalBtn.textContent = "Confirm: no load?";
+        toast("Remove the load, then tap again to start (closes the relay if cut)");
+        clearTimeout(equipCalArmTimer);
+        equipCalArmTimer = setTimeout(() => {
+          equipCalArmed = false;
+          if (!live.equipCal) els.equipIdleCalBtn.textContent = "Start";
+        }, 6000);
+        return;
+      }
+      equipCalArmed = false;
+      clearTimeout(equipCalArmTimer);
+      try {
+        await apiPost("/calibrate/equip_idle", { start: "1" });
+        toast("Idle calibration started");
+        equipCalWasActive = true;
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Start failed");
+      }
+    });
+
+    els.stateBtn.addEventListener("click", async () => {
+      // Pressing "on" only closes the relay; the firmware senses current and picks the state.
+      const turnOn = live.heldOff;
+      try {
+        await apiPost("/state", { power: turnOn ? "on" : "off" });
+        toast(turnOn ? "Relay on - sensing" : "Relay cut");
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Failed");
+      }
+    });
+
+    els.modeBtn.addEventListener("click", async () => {
+      const toHold = !live.dacHold;
+      try {
+        await apiPost("/state", { hold: toHold ? "on" : "off" });
+        toast(toHold ? "Hold" : "Go");
+        poll(true);
+      } catch (err) {
+        toast(err.message || "Failed");
+      }
+    });
+
+    if (BLE_MODE) {
+      els.bleConnectBtn.addEventListener("click", () => {
+        if (ble.connected) bleDisconnect();
+        else bleConnect();
+      });
+      els.wifiOffBtn.addEventListener("click", async () => {
+        if (
+          !confirm(
+            "Turn the WiFi radio off? Bluetooth stays connected. WiFi comes back only after a reboot."
+          )
+        ) {
+          return;
+        }
+        els.wifiOffBtn.disabled = true;
+        try {
+          await apiPost("/wifi", { off: "1" });
+          els.wifiOffBtn.textContent = "WiFi off";
+          toast("WiFi radio off");
+        } catch (err) {
+          els.wifiOffBtn.disabled = false;
+          toast(err.message || "WiFi off failed");
+        }
+      });
+      if (!navigator.bluetooth) {
+        updateBleBanner(
+          "err",
+          "Web Bluetooth is not available here — use Chrome on Android (or desktop Chrome/Edge)."
+        );
+      } else {
+        updateBleBanner("disconnected", "Tap Connect BLE to find your Mach");
+      }
+    } else {
+      startPolling();
+    }
+  </script>
+</body>
+</html>

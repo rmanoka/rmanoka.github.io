@@ -1,0 +1,15 @@
+{
+  "name": "Mach BT",
+  "short_name": "Mach BT",
+  "description": "Mach control over Bluetooth",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "fullscreen"
+  ],
+  "background_color": "#0a0e14",
+  "theme_color": "#0a0e14",
+  "orientation": "portrait"
+}

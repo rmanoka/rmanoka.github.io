@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="Mach">
   <meta name="format-detection" content="telephone=no">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a0e14'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%232dd36f' stroke-width='10'/%3E%3Cpath d='M90 44v46M68 66l22 22 22-22' fill='none' stroke='%232dd36f' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <title>Mach BT</title>
   <style>
@@ -956,55 +957,40 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .ble-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-shrink: 0;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: rgba(56, 139, 253, 0.12);
-      border: 1px solid rgba(56, 139, 253, 0.35);
-      font-size: 0.78rem;
-      color: #c9e1ff;
+    /* Top-bar icon buttons (Bluetooth link + WiFi radio), shown only on the /bt page. */
+    .state-btn.icon-only {
+      padding: 8px 10px;
+      min-width: 38px;
+      justify-content: center;
     }
 
-    .ble-banner.show { display: flex; }
-    .ble-banner.connected {
-      background: rgba(45, 211, 111, 0.1);
-      border-color: rgba(45, 211, 111, 0.3);
-      color: #b8f5d0;
-    }
-    .ble-banner.err {
-      background: rgba(255, 92, 92, 0.12);
-      border-color: rgba(255, 92, 92, 0.35);
-      color: #ffd0d0;
+    .state-btn.icon-only svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
-    .ble-banner button {
-      border: none;
-      background: rgba(255, 255, 255, 0.14);
-      color: var(--text);
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      padding: 7px 12px;
-      border-radius: 999px;
-      flex-shrink: 0;
-      cursor: pointer;
+    .state-btn.icon-only:disabled { opacity: 0.4; cursor: default; }
+
+    .ble-btn.connected { color: var(--green); border-color: rgba(45, 211, 111, 0.35); }
+    .ble-btn.connecting {
+      color: var(--orange);
+      border-color: rgba(245, 165, 36, 0.4);
+      animation: ble-pulse 1s ease-in-out infinite;
     }
 
-    .ble-banner button:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
+    .wifi-btn.wifi-on { color: var(--green); border-color: rgba(45, 211, 111, 0.35); }
+    .wifi-btn .wifi-slash { display: none; }
+    .wifi-btn.is-off .wifi-slash { display: block; }
+    .wifi-btn.is-off { color: var(--gray); }
 
-    .ble-banner-actions {
-      display: flex;
-      gap: 8px;
-      flex-shrink: 0;
+    @keyframes ble-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
     }
 
     @media (max-height: 700px) {
@@ -1041,18 +1027,22 @@
       <header class="app-header top">
         <h1>Mach</h1>
         <div class="top-actions">
+          <button class="state-btn icon-only ble-btn" id="bleBtn" type="button" hidden aria-label="Connect Bluetooth" title="Bluetooth: not connected">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+          </button>
+          <button class="state-btn icon-only wifi-btn" id="wifiBtn" type="button" hidden disabled aria-label="Turn WiFi off" title="Turn WiFi off">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <line x1="12" y1="20" x2="12.01" y2="20"/>
+              <line class="wifi-slash" x1="2" y1="2" x2="22" y2="22"/>
+            </svg>
+          </button>
           <button class="state-btn mode-btn" id="modeBtn" type="button" hidden aria-label="Toggle hold">Go</button>
           <button class="state-btn power-btn" id="stateBtn" type="button" aria-live="polite" aria-label="Toggle relay power">Off</button>
         </div>
       </header>
-
-      <div class="ble-banner" id="bleBanner" hidden>
-        <span id="bleBannerText">Bluetooth — disconnected</span>
-        <div class="ble-banner-actions">
-          <button type="button" id="wifiOffBtn" hidden>WiFi off</button>
-          <button type="button" id="bleConnectBtn">Connect BLE</button>
-        </div>
-      </div>
 
       <div class="lan-ip-banner" id="lanIpBanner" hidden>
         <div class="lan-ip-top">
@@ -1269,10 +1259,8 @@
       app: document.getElementById("app"),
       stateBtn: document.getElementById("stateBtn"),
       modeBtn: document.getElementById("modeBtn"),
-      bleBanner: document.getElementById("bleBanner"),
-      bleBannerText: document.getElementById("bleBannerText"),
-      bleConnectBtn: document.getElementById("bleConnectBtn"),
-      wifiOffBtn: document.getElementById("wifiOffBtn"),
+      bleBtn: document.getElementById("bleBtn"),
+      wifiBtn: document.getElementById("wifiBtn"),
       lanIpBanner: document.getElementById("lanIpBanner"),
       lanIpLabel: document.getElementById("lanIpLabel"),
       lanIpLink: document.getElementById("lanIpLink"),
@@ -1597,25 +1585,60 @@
       connected: false,
     };
 
-    function updateBleBanner(state, text) {
+    const BLE_UNAVAILABLE_MSG =
+      location.protocol === "https:" || location.hostname === "localhost"
+        ? "Web Bluetooth is not available here — use Chrome on Android (or desktop Chrome/Edge)."
+        : "Web Bluetooth needs HTTPS — enable chrome://flags/#unsafely-treat-insecure-origin-as-secure for " +
+          location.origin;
+
+    // WiFi radio state as last reported by the device (/info `wifi`), plus a short grace
+    // period after we ask it to stop so a stale poll can't flip the button back.
+    let wifiRadioOn = true;
+    let wifiIgnoreOnUntil = 0;
+
+    function refreshWifiBtn() {
       if (!BLE_MODE) return;
-      els.bleBanner.hidden = false;
-      els.bleBanner.classList.add("show");
-      els.bleBanner.classList.toggle("connected", state === "connected");
-      els.bleBanner.classList.toggle("err", state === "err");
-      els.bleBannerText.textContent = text;
-      const wifiOff = state === "connected";
-      els.wifiOffBtn.hidden = !wifiOff;
-      if (state === "connected") {
-        els.bleConnectBtn.textContent = "Disconnect";
-        els.bleConnectBtn.disabled = false;
-      } else if (state === "connecting") {
-        els.bleConnectBtn.textContent = "Connecting…";
-        els.bleConnectBtn.disabled = true;
-      } else {
-        els.bleConnectBtn.textContent = "Connect BLE";
-        els.bleConnectBtn.disabled = !navigator.bluetooth;
+      const usable = ble.connected && wifiRadioOn;
+      els.wifiBtn.disabled = !usable;
+      els.wifiBtn.classList.toggle("wifi-on", usable);
+      els.wifiBtn.classList.toggle("is-off", !wifiRadioOn);
+      const label = !wifiRadioOn
+        ? "WiFi is off (reboot to restore)"
+        : ble.connected
+          ? "Turn WiFi off"
+          : "Connect Bluetooth to control WiFi";
+      els.wifiBtn.title = label;
+      els.wifiBtn.setAttribute("aria-label", label);
+    }
+
+    function updateWifiBtn(info) {
+      if (!BLE_MODE || !info) return;
+      if (info.wifi === "0") wifiRadioOn = false;
+      else if (Date.now() > wifiIgnoreOnUntil) wifiRadioOn = true;
+      refreshWifiBtn();
+    }
+
+    // state: "disconnected" | "connecting" | "connected" | "err" (err looks disconnected)
+    function updateBleUi(state, text) {
+      if (!BLE_MODE) return;
+      els.bleBtn.hidden = false;
+      els.wifiBtn.hidden = false;
+      els.bleBtn.classList.toggle("connected", state === "connected");
+      els.bleBtn.classList.toggle("connecting", state === "connecting");
+      els.bleBtn.disabled = state === "connecting";
+      const label =
+        state === "connected"
+          ? "Bluetooth connected (tap to disconnect)"
+          : state === "connecting"
+            ? "Bluetooth connecting…"
+            : "Bluetooth not connected (tap to connect)";
+      els.bleBtn.title = label;
+      els.bleBtn.setAttribute("aria-label", label);
+      if (text) {
+        els.statusLine.textContent = text;
+        els.statusLine.classList.toggle("err", state === "err");
       }
+      refreshWifiBtn();
     }
 
     function bleFailAll(reason) {
@@ -1665,14 +1688,12 @@
 
     async function bleConnect() {
       if (!navigator.bluetooth) {
-        updateBleBanner(
-          "err",
-          "Web Bluetooth is not available here — use Chrome on Android (or desktop Chrome/Edge)."
-        );
+        updateBleUi("err", BLE_UNAVAILABLE_MSG);
+        toast(BLE_UNAVAILABLE_MSG);
         return;
       }
       try {
-        updateBleBanner("connecting", "Scanning for Mach over BLE…");
+        updateBleUi("connecting", "Scanning for Mach over BLE…");
         const device = await navigator.bluetooth.requestDevice({
           filters: [{ services: [BLE_SERVICE_UUID] }],
         });
@@ -1684,9 +1705,7 @@
           ble.respChar = null;
           stopPolling();
           bleFailAll("BLE disconnected");
-          updateBleBanner("disconnected", "Bluetooth disconnected");
-          els.statusLine.textContent = "BLE disconnected";
-          els.statusLine.classList.add("err");
+          updateBleUi("err", "BLE disconnected");
         });
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(BLE_SERVICE_UUID);
@@ -1698,12 +1717,18 @@
         ble.cmdChar = cmdChar;
         ble.respChar = respChar;
         ble.connected = true;
-        updateBleBanner("connected", "BLE connected: " + (device.name || "mach"));
+        updateBleUi("connected", "BLE connected: " + (device.name || "mach"));
         els.statusLine.classList.remove("err");
         startPolling();
       } catch (err) {
         ble.connected = false;
-        updateBleBanner("err", err.message || "BLE connect failed");
+        // Picker dismissed is not an error worth shouting about.
+        const cancelled = err && err.name === "NotFoundError";
+        updateBleUi(
+          cancelled ? "disconnected" : "err",
+          cancelled ? "Tap the Bluetooth button to connect" : err.message || "BLE connect failed"
+        );
+        if (!cancelled) toast(err.message || "BLE connect failed");
       }
     }
 
@@ -1864,7 +1889,21 @@
       }
     }
 
+    // Buzz the phone when the machine drops from ON into HOLD (any cause, e.g. over-limit).
+    // Needs a prior tap on the page (browser rule) and only works on phones that support it.
+    let lastMachState = null;
+    function buzzOnHold(state) {
+      const prev = lastMachState;
+      lastMachState = state;
+      if (prev === "on" && state === "hold" && navigator.vibrate) {
+        try {
+          navigator.vibrate([250, 120, 250]);
+        } catch (_) {}
+      }
+    }
+
     function applyState(state, overEnergy, dacHold, heldOff) {
+      buzzOnHold(state);
       const isHold = state === "hold";
       const isNoMach = state === "no_machine";
       const isReduced = isHold || isNoMach || !!dacHold;
@@ -2143,6 +2182,7 @@
       applyState(state, overEnergy, dacHold, live.heldOff);
       updateEquipCalUi(equipCal, equipCalPct, equipCalStatus, equipCalRms);
       updateLanIpBanner(info);
+      updateWifiBtn(info);
 
       els.wattsVal.textContent = watts.toFixed(1);
       setTapEdit(els.wattLimitVal, wattLimit.toFixed(1));
@@ -2525,11 +2565,14 @@
     });
 
     if (BLE_MODE) {
-      els.bleConnectBtn.addEventListener("click", () => {
-        if (ble.connected) bleDisconnect();
-        else bleConnect();
+      els.bleBtn.addEventListener("click", () => {
+        if (ble.connected) {
+          if (confirm("Disconnect Bluetooth?")) bleDisconnect();
+        } else {
+          bleConnect();
+        }
       });
-      els.wifiOffBtn.addEventListener("click", async () => {
+      els.wifiBtn.addEventListener("click", async () => {
         if (
           !confirm(
             "Turn the WiFi radio off? Bluetooth stays connected. WiFi comes back only after a reboot."
@@ -2537,27 +2580,70 @@
         ) {
           return;
         }
-        els.wifiOffBtn.disabled = true;
+        els.wifiBtn.disabled = true;
         try {
           await apiPost("/wifi", { off: "1" });
-          els.wifiOffBtn.textContent = "WiFi off";
+          wifiRadioOn = false;
+          wifiIgnoreOnUntil = Date.now() + 10000;
+          refreshWifiBtn();
           toast("WiFi radio off");
         } catch (err) {
-          els.wifiOffBtn.disabled = false;
+          refreshWifiBtn();
           toast(err.message || "WiFi off failed");
         }
       });
-      if (!navigator.bluetooth) {
-        updateBleBanner(
-          "err",
-          "Web Bluetooth is not available here — use Chrome on Android (or desktop Chrome/Edge)."
-        );
-      } else {
-        updateBleBanner("disconnected", "Tap Connect BLE to find your Mach");
-      }
+      updateBleUi(
+        navigator.bluetooth ? "disconnected" : "err",
+        navigator.bluetooth ? "Tap the Bluetooth button to connect" : BLE_UNAVAILABLE_MSG
+      );
     } else {
       startPolling();
     }
+  </script>
+<script>
+  // Installable PWA: register the service worker and offer an in-page Install button.
+  (function () {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function (e) {
+          console.warn("service worker failed", e);
+        });
+      });
+    }
+    var tip = document.getElementById("installTip");
+    var deferred = null;
+    function standalone() {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+        window.matchMedia("(display-mode: fullscreen)").matches ||
+        window.navigator.standalone === true;
+    }
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      deferred = e;
+      if (standalone() || !tip) return;
+      var label = tip.querySelector("span");
+      if (label) label.textContent = "Install Mach BT as an app on your home screen.";
+      if (!tip.querySelector(".install-go")) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "install-go";
+        btn.textContent = "Install";
+        tip.insertBefore(btn, tip.querySelector(".install-dismiss"));
+        btn.addEventListener("click", async function () {
+          if (!deferred) return;
+          deferred.prompt();
+          try { await deferred.userChoice; } catch (_) {}
+          deferred = null;
+          tip.classList.remove("show");
+        });
+      }
+      tip.classList.add("show");
+    });
+    window.addEventListener("appinstalled", function () {
+      deferred = null;
+      if (tip) tip.classList.remove("show");
+    });
+  })();
   </script>
 </body>
 </html>

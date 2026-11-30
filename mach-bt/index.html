@@ -957,7 +957,7 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Top-bar icon buttons (Bluetooth link + WiFi radio), shown only on the /bt page. */
+    /* Top-bar Bluetooth link button, shown only on the BLE page. */
     .state-btn.icon-only {
       padding: 8px 10px;
       min-width: 38px;
@@ -982,11 +982,6 @@
       border-color: rgba(245, 165, 36, 0.4);
       animation: ble-pulse 1s ease-in-out infinite;
     }
-
-    .wifi-btn.wifi-on { color: var(--green); border-color: rgba(45, 211, 111, 0.35); }
-    .wifi-btn .wifi-slash { display: none; }
-    .wifi-btn.is-off .wifi-slash { display: block; }
-    .wifi-btn.is-off { color: var(--gray); }
 
     @keyframes ble-pulse {
       0%, 100% { opacity: 1; }
@@ -1029,15 +1024,6 @@
         <div class="top-actions">
           <button class="state-btn icon-only ble-btn" id="bleBtn" type="button" hidden aria-label="Connect Bluetooth" title="Bluetooth: not connected">
             <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
-          </button>
-          <button class="state-btn icon-only wifi-btn" id="wifiBtn" type="button" hidden disabled aria-label="Turn WiFi off" title="Turn WiFi off">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
-              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
-              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-              <line x1="12" y1="20" x2="12.01" y2="20"/>
-              <line class="wifi-slash" x1="2" y1="2" x2="22" y2="22"/>
-            </svg>
           </button>
           <button class="state-btn mode-btn" id="modeBtn" type="button" hidden aria-label="Toggle hold">Go</button>
           <button class="state-btn power-btn" id="stateBtn" type="button" aria-live="polite" aria-label="Toggle relay power">Off</button>
@@ -1260,7 +1246,6 @@
       stateBtn: document.getElementById("stateBtn"),
       modeBtn: document.getElementById("modeBtn"),
       bleBtn: document.getElementById("bleBtn"),
-      wifiBtn: document.getElementById("wifiBtn"),
       lanIpBanner: document.getElementById("lanIpBanner"),
       lanIpLabel: document.getElementById("lanIpLabel"),
       lanIpLink: document.getElementById("lanIpLink"),
@@ -1591,38 +1576,10 @@
         : "Web Bluetooth needs HTTPS — enable chrome://flags/#unsafely-treat-insecure-origin-as-secure for " +
           location.origin;
 
-    // WiFi radio state as last reported by the device (/info `wifi`), plus a short grace
-    // period after we ask it to stop so a stale poll can't flip the button back.
-    let wifiRadioOn = true;
-    let wifiIgnoreOnUntil = 0;
-
-    function refreshWifiBtn() {
-      if (!BLE_MODE) return;
-      const usable = ble.connected && wifiRadioOn;
-      els.wifiBtn.disabled = !usable;
-      els.wifiBtn.classList.toggle("wifi-on", usable);
-      els.wifiBtn.classList.toggle("is-off", !wifiRadioOn);
-      const label = !wifiRadioOn
-        ? "WiFi is off (reboot to restore)"
-        : ble.connected
-          ? "Turn WiFi off"
-          : "Connect Bluetooth to control WiFi";
-      els.wifiBtn.title = label;
-      els.wifiBtn.setAttribute("aria-label", label);
-    }
-
-    function updateWifiBtn(info) {
-      if (!BLE_MODE || !info) return;
-      if (info.wifi === "0") wifiRadioOn = false;
-      else if (Date.now() > wifiIgnoreOnUntil) wifiRadioOn = true;
-      refreshWifiBtn();
-    }
-
     // state: "disconnected" | "connecting" | "connected" | "err" (err looks disconnected)
     function updateBleUi(state, text) {
       if (!BLE_MODE) return;
       els.bleBtn.hidden = false;
-      els.wifiBtn.hidden = false;
       els.bleBtn.classList.toggle("connected", state === "connected");
       els.bleBtn.classList.toggle("connecting", state === "connecting");
       els.bleBtn.disabled = state === "connecting";
@@ -1638,7 +1595,6 @@
         els.statusLine.textContent = text;
         els.statusLine.classList.toggle("err", state === "err");
       }
-      refreshWifiBtn();
     }
 
     function bleFailAll(reason) {
@@ -2182,7 +2138,6 @@
       applyState(state, overEnergy, dacHold, live.heldOff);
       updateEquipCalUi(equipCal, equipCalPct, equipCalStatus, equipCalRms);
       updateLanIpBanner(info);
-      updateWifiBtn(info);
 
       els.wattsVal.textContent = watts.toFixed(1);
       setTapEdit(els.wattLimitVal, wattLimit.toFixed(1));
@@ -2570,26 +2525,6 @@
           if (confirm("Disconnect Bluetooth?")) bleDisconnect();
         } else {
           bleConnect();
-        }
-      });
-      els.wifiBtn.addEventListener("click", async () => {
-        if (
-          !confirm(
-            "Turn the WiFi radio off? Bluetooth stays connected. WiFi comes back only after a reboot."
-          )
-        ) {
-          return;
-        }
-        els.wifiBtn.disabled = true;
-        try {
-          await apiPost("/wifi", { off: "1" });
-          wifiRadioOn = false;
-          wifiIgnoreOnUntil = Date.now() + 10000;
-          refreshWifiBtn();
-          toast("WiFi radio off");
-        } catch (err) {
-          refreshWifiBtn();
-          toast(err.message || "WiFi off failed");
         }
       });
       updateBleUi(

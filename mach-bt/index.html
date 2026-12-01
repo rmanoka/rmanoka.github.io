@@ -1068,12 +1068,12 @@
           <div class="limit-row">
             <span class="limit-label">Load limit</span>
             <div class="stepper stepper-power">
-              <button class="step-btn" id="loadLimitDown" type="button" aria-label="Decrease load limit by 0.01 V">
+              <button class="step-btn" id="loadLimitDown" type="button" aria-label="Decrease load limit by 0.1 V">
                 <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
               </button>
               <button type="button" class="tap-edit limit-val" id="loadLimitVal">—</button>
               <span class="limit-unit">V</span>
-              <button class="step-btn" id="loadLimitUp" type="button" aria-label="Increase load limit by 0.01 V">
+              <button class="step-btn" id="loadLimitUp" type="button" aria-label="Increase load limit by 0.1 V">
                 <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
@@ -1099,12 +1099,12 @@
         <div class="limit-row">
           <span class="limit-label">Limit</span>
           <div class="stepper stepper-energy">
-            <button class="step-btn" id="energyDown" type="button" aria-label="Decrease energy limit by 1 J">
+            <button class="step-btn" id="energyDown" type="button" aria-label="Decrease energy limit by 0.1 J">
               <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
             </button>
             <button type="button" class="tap-edit limit-val" id="energyLimitVal">—</button>
             <span class="limit-unit">J</span>
-            <button class="step-btn" id="energyUp" type="button" aria-label="Increase energy limit by 1 J">
+            <button class="step-btn" id="energyUp" type="button" aria-label="Increase energy limit by 0.1 J">
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </div>
@@ -1326,12 +1326,12 @@
     const STEP_REPEAT_START_MS = 380;
     const STEP_REPEAT_MS = 120;
     const WATT_STEP = 0.5;
-    const ENERGY_STEP = 1;
+    const ENERGY_STEP = 0.1;
     const DAC_COUNTS_MAX = 255;
     const DAC_MV_MAX = 3300;
     const DAC_V_MAX = DAC_MV_MAX / 1000;
     const DAC_STEP_V = DAC_V_MAX / DAC_COUNTS_MAX; // ~12.94 mV, one 8-bit count
-    const LOAD_LIMIT_STEP = 0.01;
+    const LOAD_LIMIT_STEP = 0.1;
     const WATT_MIN = 0.5;
     const ENERGY_MIN = 0;
     const LOAD_LIMIT_MIN = 0;
@@ -1377,18 +1377,18 @@
       load_limit: {
         title: "Load limit",
         label: "Volts — over-limit energy only counts at or below this",
-        step: "0.01",
+        step: "0.1",
         field: "load_limit",
-        display: (c) => Number(c.load_limit).toFixed(2),
+        display: (c) => Number(c.load_limit).toFixed(1),
         parse: (v) => v,
         suffix: " V",
       },
       energy: {
         title: "Energy limit",
         label: "Joules (J)",
-        step: "1",
+        step: "0.1",
         field: "over_threshold_energy_limit",
-        display: (c) => Number(c.over_threshold_energy_limit_J).toFixed(0),
+        display: (c) => Number(c.over_threshold_energy_limit_J).toFixed(1),
         parse: (v) => v,
         live: "over_threshold",
       },
@@ -1928,7 +1928,11 @@
     }
 
     function roundLoadLimit(v) {
-      return Math.round(v * 100) / 100;
+      return Math.round(v * 10) / 10;
+    }
+
+    function roundEnergy(v) {
+      return Math.round(v * 10) / 10;
     }
 
     function updateStepperButtons() {
@@ -1967,16 +1971,16 @@
         next = roundLoadLimit(Math.max(min, Math.min(max, current + delta * step)));
         displayEl = els.loadLimitVal;
         cacheKey = "load_limit";
-        digits = 2;
+        digits = 1;
       } else {
         step = ENERGY_STEP;
         min = ENERGY_MIN;
         max = Infinity;
         current = Number(configCache.over_threshold_energy_limit_J) || 0;
-        next = Math.max(min, current + delta * step);
+        next = roundEnergy(Math.max(min, current + delta * step));
         displayEl = els.energyLimitVal;
         cacheKey = "over_threshold_energy_limit_J";
-        digits = 0;
+        digits = 1;
       }
 
       if (next === current) return;
@@ -2144,7 +2148,7 @@
       setTapEdit(
         els.loadLimitVal,
         Number.isFinite(Number(configCache.load_limit))
-          ? Number(configCache.load_limit).toFixed(2)
+          ? Number(configCache.load_limit).toFixed(1)
           : "—"
       );
       els.ampsVal.textContent = amps.toFixed(2);
@@ -2163,7 +2167,7 @@
       if (energySection) energySection.classList.toggle("energy-paused", !energyCounting);
 
       els.overEnergyVal.textContent = overEnergy.toFixed(1);
-      setTapEdit(els.energyLimitVal, energyLimit.toFixed(0));
+      setTapEdit(els.energyLimitVal, energyLimit.toFixed(1));
       els.cycleEnergyVal.textContent = cycleEnergy.toFixed(0);
       els.energyBar.style.width = pct(overEnergy, energyLimit) + "%";
 

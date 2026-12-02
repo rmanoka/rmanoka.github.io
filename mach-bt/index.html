@@ -1643,6 +1643,7 @@
     }
 
     async function bleConnect() {
+      unlockAlertAudio();
       if (!navigator.bluetooth) {
         updateBleUi("err", BLE_UNAVAILABLE_MSG);
         toast(BLE_UNAVAILABLE_MSG);
@@ -1845,16 +1846,49 @@
       }
     }
 
-    // Buzz the phone when the machine drops from ON into HOLD (any cause, e.g. over-limit).
-    // Android Chrome only; needs a prior tap on the page (sticky activation) and the tab
-    // in the foreground. The Hold button also calls this on tap so that path always works.
+    // Alert when the machine drops from ON into HOLD (energy limit, Hold tap, etc.).
+    // navigator.vibrate is unreliable on Android (silent/DND, or blocked after the gesture),
+    // so the primary cue is a short Web Audio beep unlocked on the first tap.
     let lastMachState = null;
-    function buzzHold() {
-      if (!navigator.vibrate) return;
+    let alertAudio = null;
+    function unlockAlertAudio() {
       try {
-        // Longer pattern: buzz-pause-buzz-pause-long buzz so it is hard to miss next to the relay click.
-        navigator.vibrate([300, 100, 300, 100, 500]);
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!alertAudio) alertAudio = new AC();
+        if (alertAudio.state === "suspended") alertAudio.resume();
       } catch (_) {}
+    }
+    function beepHold() {
+      unlockAlertAudio();
+      if (!alertAudio) return;
+      try {
+        const ctx = alertAudio;
+        const now = ctx.currentTime;
+        // Two descending tones — distinct from UI taps, audible even with the phone muted
+        // for media in some modes (uses the media stream, not the notification channel).
+        [[880, 0], [554, 0.16]].forEach(([freq, t0]) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, now + t0);
+          gain.gain.exponentialRampToValueAtTime(0.35, now + t0 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + t0 + 0.14);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + t0);
+          osc.stop(now + t0 + 0.16);
+        });
+      } catch (_) {}
+    }
+    function buzzHold() {
+      beepHold();
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate([300, 100, 300, 100, 500]);
+        } catch (_) {}
+      }
     }
     function buzzOnHold(state) {
       const next = String(state || "").toLowerCase();
@@ -2517,9 +2551,14 @@
       }
     });
 
+    // Unlock audio on first real interaction so later ON→HOLD beeps are allowed.
+    ["pointerdown", "touchstart", "click"].forEach((evt) => {
+      document.addEventListener(evt, unlockAlertAudio, { once: true, passive: true });
+    });
+
     els.modeBtn.addEventListener("click", async () => {
       const toHold = !live.dacHold;
-      // Vibrate on the tap itself (user gesture) so Android always allows it for manual Hold.
+      // Fire on the tap itself so the cue is immediate for manual Hold.
       if (toHold) buzzHold();
       try {
         await apiPost("/state", { hold: toHold ? "on" : "off" });
@@ -2532,6 +2571,7 @@
 
     if (BLE_MODE) {
       els.bleBtn.addEventListener("click", () => {
+        unlockAlertAudio();
         if (ble.connected) {
           if (confirm("Disconnect Bluetooth?")) bleDisconnect();
         } else {

@@ -1846,16 +1846,21 @@
     }
 
     // Buzz the phone when the machine drops from ON into HOLD (any cause, e.g. over-limit).
-    // Needs a prior tap on the page (browser rule) and only works on phones that support it.
+    // Android Chrome only; needs a prior tap on the page (sticky activation) and the tab
+    // in the foreground. The Hold button also calls this on tap so that path always works.
     let lastMachState = null;
+    function buzzHold() {
+      if (!navigator.vibrate) return;
+      try {
+        // Longer pattern: buzz-pause-buzz-pause-long buzz so it is hard to miss next to the relay click.
+        navigator.vibrate([300, 100, 300, 100, 500]);
+      } catch (_) {}
+    }
     function buzzOnHold(state) {
+      const next = String(state || "").toLowerCase();
       const prev = lastMachState;
-      lastMachState = state;
-      if (prev === "on" && state === "hold" && navigator.vibrate) {
-        try {
-          navigator.vibrate([250, 120, 250]);
-        } catch (_) {}
-      }
+      lastMachState = next;
+      if (prev === "on" && next === "hold") buzzHold();
     }
 
     function applyState(state, overEnergy, dacHold, heldOff) {
@@ -2514,6 +2519,8 @@
 
     els.modeBtn.addEventListener("click", async () => {
       const toHold = !live.dacHold;
+      // Vibrate on the tap itself (user gesture) so Android always allows it for manual Hold.
+      if (toHold) buzzHold();
       try {
         await apiPost("/state", { hold: toHold ? "on" : "off" });
         toast(toHold ? "Hold" : "Go");

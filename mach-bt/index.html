@@ -1178,6 +1178,10 @@
           <button type="button" class="tap-edit" id="equipDetectVal">—</button>
         </div>
         <div class="setting-row">
+          <span>Res reg margin</span>
+          <button type="button" class="tap-edit" id="resRegMarginVal">—</button>
+        </div>
+        <div class="setting-row">
           <span>Idle slope</span>
           <button type="button" class="tap-edit" id="equipIdleSlopeVal">—</button>
         </div>
@@ -1268,6 +1272,7 @@
       equipIdleCalBtn: document.getElementById("equipIdleCalBtn"),
       equipIdleCalStatus: document.getElementById("equipIdleCalStatus"),
       equipDetectVal: document.getElementById("equipDetectVal"),
+      resRegMarginVal: document.getElementById("resRegMarginVal"),
       equipIdleSlopeVal: document.getElementById("equipIdleSlopeVal"),
       equipIdleInterceptVal: document.getElementById("equipIdleInterceptVal"),
       dacCalSlopeVal: document.getElementById("dacCalSlopeVal"),
@@ -1382,6 +1387,15 @@
         step: "0.01",
         field: "res_limit",
         display: (c) => Number(c.res_limit ?? c.load_limit).toFixed(2),
+        parse: (v) => v,
+        suffix: " Ω",
+      },
+      res_reg_margin: {
+        title: "Res reg margin",
+        label: "Ohms — DAC auto reduces voltage when R falls below (res limit − this)",
+        step: "0.01",
+        field: "res_reg_margin",
+        display: (c) => Number(c.res_reg_margin ?? 0.02).toFixed(2),
         parse: (v) => v,
         suffix: " Ω",
       },
@@ -2132,6 +2146,7 @@
         energy: els.energyLimitVal,
         zero: els.zeroVal,
         equip_detect_w: els.equipDetectVal,
+        res_reg_margin: els.resRegMarginVal,
         equip_idle_slope: els.equipIdleSlopeVal,
         equip_idle_intercept: els.equipIdleInterceptVal,
         fb_dac_cal_slope: els.dacCalSlopeVal,
@@ -2217,6 +2232,10 @@
       setTapEdit(
         els.equipDetectVal,
         sheetModes.equip_detect_w.display(configCache) + " W"
+      );
+      setTapEdit(
+        els.resRegMarginVal,
+        sheetModes.res_reg_margin.display(configCache) + " Ω"
       );
       setTapEdit(
         els.equipIdleSlopeVal,
@@ -2434,6 +2453,7 @@
     els.energyLimitVal.addEventListener("click", () => openSheet("energy"));
     els.zeroVal.addEventListener("click", () => openSheet("zero"));
     els.equipDetectVal.addEventListener("click", () => openSheet("equip_detect_w"));
+    els.resRegMarginVal.addEventListener("click", () => openSheet("res_reg_margin"));
     els.equipIdleSlopeVal.addEventListener("click", () => openSheet("equip_idle_slope"));
     els.equipIdleInterceptVal.addEventListener("click", () => openSheet("equip_idle_intercept"));
     els.dacCalSlopeVal.addEventListener("click", () => openSheet("fb_dac_cal_slope"));

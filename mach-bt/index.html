@@ -1182,6 +1182,10 @@
           <button type="button" class="tap-edit" id="resRegMarginVal">—</button>
         </div>
         <div class="setting-row">
+          <span>DAC reg interval</span>
+          <button type="button" class="tap-edit" id="dacRegIntervalVal">—</button>
+        </div>
+        <div class="setting-row">
           <span>Idle slope</span>
           <button type="button" class="tap-edit" id="equipIdleSlopeVal">—</button>
         </div>
@@ -1273,6 +1277,7 @@
       equipIdleCalStatus: document.getElementById("equipIdleCalStatus"),
       equipDetectVal: document.getElementById("equipDetectVal"),
       resRegMarginVal: document.getElementById("resRegMarginVal"),
+      dacRegIntervalVal: document.getElementById("dacRegIntervalVal"),
       equipIdleSlopeVal: document.getElementById("equipIdleSlopeVal"),
       equipIdleInterceptVal: document.getElementById("equipIdleInterceptVal"),
       dacCalSlopeVal: document.getElementById("dacCalSlopeVal"),
@@ -1398,6 +1403,15 @@
         display: (c) => Number(c.res_reg_margin ?? 0.02).toFixed(2),
         parse: (v) => v,
         suffix: " Ω",
+      },
+      fb_dac_reg_interval_ms: {
+        title: "DAC reg interval",
+        label: "Milliseconds between DAC auto updates (10–5000)",
+        step: "10",
+        field: "fb_dac_reg_interval_ms",
+        display: (c) => String(Math.round(Number(c.fb_dac_reg_interval_ms) || 50)),
+        parse: (v) => Math.max(10, Math.min(5000, Math.round(Number(v) || 50))),
+        suffix: " ms",
       },
       energy: {
         title: "Energy limit",
@@ -2147,6 +2161,7 @@
         zero: els.zeroVal,
         equip_detect_w: els.equipDetectVal,
         res_reg_margin: els.resRegMarginVal,
+        fb_dac_reg_interval_ms: els.dacRegIntervalVal,
         equip_idle_slope: els.equipIdleSlopeVal,
         equip_idle_intercept: els.equipIdleInterceptVal,
         fb_dac_cal_slope: els.dacCalSlopeVal,
@@ -2236,6 +2251,10 @@
       setTapEdit(
         els.resRegMarginVal,
         sheetModes.res_reg_margin.display(configCache) + " Ω"
+      );
+      setTapEdit(
+        els.dacRegIntervalVal,
+        sheetModes.fb_dac_reg_interval_ms.display(configCache) + " ms"
       );
       setTapEdit(
         els.equipIdleSlopeVal,
@@ -2454,6 +2473,7 @@
     els.zeroVal.addEventListener("click", () => openSheet("zero"));
     els.equipDetectVal.addEventListener("click", () => openSheet("equip_detect_w"));
     els.resRegMarginVal.addEventListener("click", () => openSheet("res_reg_margin"));
+    els.dacRegIntervalVal.addEventListener("click", () => openSheet("fb_dac_reg_interval_ms"));
     els.equipIdleSlopeVal.addEventListener("click", () => openSheet("equip_idle_slope"));
     els.equipIdleInterceptVal.addEventListener("click", () => openSheet("equip_idle_intercept"));
     els.dacCalSlopeVal.addEventListener("click", () => openSheet("fb_dac_cal_slope"));

@@ -1081,6 +1081,7 @@
         </div>
         <div class="power-side" id="ampsLine">
           <span><span id="ampsVal">—</span> A</span>
+          <span><span id="resistanceVal">—</span> Ω</span>
           <span><span id="onCycleTimeVal">—</span> s</span>
         </div>
       </div>
@@ -1256,6 +1257,7 @@
       wattLimitVal: document.getElementById("wattLimitVal"),
       loadLimitVal: document.getElementById("loadLimitVal"),
       ampsVal: document.getElementById("ampsVal"),
+      resistanceVal: document.getElementById("resistanceVal"),
       onCycleTimeVal: document.getElementById("onCycleTimeVal"),
       wattBar: document.getElementById("wattBar"),
       overEnergyVal: document.getElementById("overEnergyVal"),
@@ -2194,6 +2196,7 @@
       els.ampsVal.textContent = amps.toFixed(2);
       els.onCycleTimeVal.textContent = onCycleTime.toFixed(1);
       els.wattBar.style.width = pct(watts, wattLimit) + "%";
+      // Effective load resistance (V/I); filled once load_voltage is resolved below.
 
       const energyCounting =
         configCache.energy_counting !== "0" && configCache.energy_counting !== 0;
@@ -2228,6 +2231,11 @@
         info.load_voltage != null
           ? Number(info.load_voltage)
           : Number(configCache.load_voltage);
+      if (Number.isFinite(liveLoad) && amps > 0.05) {
+        els.resistanceVal.textContent = (liveLoad / amps).toFixed(1);
+      } else {
+        els.resistanceVal.textContent = "—";
+      }
       els.loadVoltageVal.textContent = Number.isFinite(liveLoad)
         ? liveLoad.toFixed(2)
         : "—";

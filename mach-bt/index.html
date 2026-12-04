@@ -1066,14 +1066,14 @@
             </div>
           </div>
           <div class="limit-row">
-            <span class="limit-label">Load limit</span>
+            <span class="limit-label">Res limit</span>
             <div class="stepper stepper-power">
-              <button class="step-btn" id="loadLimitDown" type="button" aria-label="Decrease load limit by 0.1 V">
+              <button class="step-btn" id="loadLimitDown" type="button" aria-label="Decrease resistance limit by 0.01 Ω">
                 <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
               </button>
               <button type="button" class="tap-edit limit-val" id="loadLimitVal">—</button>
-              <span class="limit-unit">V</span>
-              <button class="step-btn" id="loadLimitUp" type="button" aria-label="Increase load limit by 0.1 V">
+              <span class="limit-unit">Ω</span>
+              <button class="step-btn" id="loadLimitUp" type="button" aria-label="Increase resistance limit by 0.01 Ω">
                 <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
               </button>
             </div>
@@ -1333,7 +1333,7 @@
     const DAC_MV_MAX = 3300;
     const DAC_V_MAX = DAC_MV_MAX / 1000;
     const DAC_STEP_V = DAC_V_MAX / DAC_COUNTS_MAX; // ~12.94 mV, one 8-bit count
-    const LOAD_LIMIT_STEP = 0.1;
+    const LOAD_LIMIT_STEP = 0.01;
     const WATT_MIN = 0.5;
     const ENERGY_MIN = 0;
     const LOAD_LIMIT_MIN = 0;
@@ -1377,13 +1377,13 @@
         live: "wattage",
       },
       load_limit: {
-        title: "Load limit",
-        label: "Volts — over-limit energy only counts at or below this",
-        step: "0.1",
-        field: "load_limit",
-        display: (c) => Number(c.load_limit).toFixed(1),
+        title: "Res limit",
+        label: "Ohms — over-limit energy counts once resistance is at or below this",
+        step: "0.01",
+        field: "res_limit",
+        display: (c) => Number(c.res_limit ?? c.load_limit).toFixed(2),
         parse: (v) => v,
-        suffix: " V",
+        suffix: " Ω",
       },
       energy: {
         title: "Energy limit",
@@ -1970,7 +1970,7 @@
     }
 
     function roundLoadLimit(v) {
-      return Math.round(v * 10) / 10;
+      return Math.round(v * 100) / 100;
     }
 
     function roundEnergy(v) {
@@ -1979,7 +1979,7 @@
 
     function updateStepperButtons() {
       const wattLimit = Number(configCache.watt_limit) || 0;
-      const loadLimit = Number(configCache.load_limit) || 0;
+      const loadLimit = Number(configCache.res_limit ?? configCache.load_limit) || 0;
       const energyLimit = Number(configCache.over_threshold_energy_limit_J) || 0;
       const counts = dacMvToCounts(Number(configCache.fb_dac_mv) || 0);
       const minCounts = dacMinCounts();
@@ -2009,11 +2009,11 @@
         step = LOAD_LIMIT_STEP;
         min = LOAD_LIMIT_MIN;
         max = LOAD_LIMIT_MAX;
-        current = Number(configCache.load_limit) || 0;
+        current = Number(configCache.res_limit ?? configCache.load_limit) || 0;
         next = roundLoadLimit(Math.max(min, Math.min(max, current + delta * step)));
         displayEl = els.loadLimitVal;
-        cacheKey = "load_limit";
-        digits = 1;
+        cacheKey = "res_limit";
+        digits = 2;
       } else {
         step = ENERGY_STEP;
         min = ENERGY_MIN;
@@ -2189,14 +2189,13 @@
       setTapEdit(els.wattLimitVal, wattLimit.toFixed(1));
       setTapEdit(
         els.loadLimitVal,
-        Number.isFinite(Number(configCache.load_limit))
-          ? Number(configCache.load_limit).toFixed(1)
+        Number.isFinite(Number(configCache.res_limit ?? configCache.load_limit))
+          ? Number(configCache.res_limit ?? configCache.load_limit).toFixed(2)
           : "—"
       );
       els.ampsVal.textContent = amps.toFixed(2);
       els.onCycleTimeVal.textContent = onCycleTime.toFixed(1);
       els.wattBar.style.width = pct(watts, wattLimit) + "%";
-      // Effective load resistance (V/I); filled once load_voltage is resolved below.
 
       const energyCounting =
         configCache.energy_counting !== "0" && configCache.energy_counting !== 0;
@@ -2232,7 +2231,7 @@
           ? Number(info.load_voltage)
           : Number(configCache.load_voltage);
       if (Number.isFinite(liveLoad) && amps > 0.05) {
-        els.resistanceVal.textContent = (liveLoad / amps).toFixed(1);
+        els.resistanceVal.textContent = (liveLoad / amps).toFixed(2);
       } else {
         els.resistanceVal.textContent = "—";
       }

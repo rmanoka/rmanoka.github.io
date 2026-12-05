@@ -2279,9 +2279,8 @@
           : "—"
       );
       els.ampsVal.textContent = amps.toFixed(2);
-      els.onCycleTimeVal.textContent = String(
-        Math.round(Number.isFinite(overCycleTime) ? overCycleTime : onCycleTime)
-      );
+      // Top pane: seconds since entering ON. Over-limit pane Cycle: seconds since Over.
+      els.onCycleTimeVal.textContent = String(Math.round(onCycleTime));
       els.wattBar.style.width = pct(watts, wattLimit) + "%";
 
       const energyCounting =

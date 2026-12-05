@@ -1091,27 +1091,27 @@
 
     <section class="metric">
       <div class="metric-head">
-        <span class="metric-title">Over-limit energy</span>
-        <button class="icon-btn" id="energyBtn" type="button" aria-label="Pause energy counting" aria-pressed="true">
+        <span class="metric-title">Over-limit time</span>
+        <button class="icon-btn" id="energyBtn" type="button" aria-label="Pause over-limit counting" aria-pressed="true">
           <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 10-14h-7l0-6z"/></svg>
         </button>
       </div>
-      <div class="metric-value"><span id="overEnergyVal">—</span><span class="unit">J</span></div>
+      <div class="metric-value"><span id="overEnergyVal">—</span><span class="unit">s</span></div>
       <div class="metric-sub">
         <div class="limit-row">
           <span class="limit-label">Limit</span>
           <div class="stepper stepper-energy">
-            <button class="step-btn" id="energyDown" type="button" aria-label="Decrease energy limit by 0.1 J">
+            <button class="step-btn" id="energyDown" type="button" aria-label="Decrease over-limit by 1 s">
               <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
             </button>
             <button type="button" class="tap-edit limit-val" id="energyLimitVal">—</button>
-            <span class="limit-unit">J</span>
-            <button class="step-btn" id="energyUp" type="button" aria-label="Increase energy limit by 0.1 J">
+            <span class="limit-unit">s</span>
+            <button class="step-btn" id="energyUp" type="button" aria-label="Increase over-limit by 1 s">
               <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
             </button>
           </div>
         </div>
-        <span>Cycle <strong id="cycleEnergyVal">—</strong> J</span>
+        <span>Cycle <strong id="cycleEnergyVal">—</strong> s</span>
       </div>
       <div class="bar"><i id="energyBar"></i></div>
     </section>
@@ -1177,10 +1177,6 @@
         <div class="setting-row">
           <span>Equip margin</span>
           <button type="button" class="tap-edit" id="equipDetectVal">—</button>
-        </div>
-        <div class="setting-row">
-          <span>Res reg margin</span>
-          <button type="button" class="tap-edit" id="resRegMarginVal">—</button>
         </div>
         <div class="setting-row">
           <span>DAC reg interval</span>
@@ -1290,7 +1286,6 @@
       equipIdleCalBtn: document.getElementById("equipIdleCalBtn"),
       equipIdleCalStatus: document.getElementById("equipIdleCalStatus"),
       equipDetectVal: document.getElementById("equipDetectVal"),
-      resRegMarginVal: document.getElementById("resRegMarginVal"),
       dacRegIntervalVal: document.getElementById("dacRegIntervalVal"),
       pollIntervalVal: document.getElementById("pollIntervalVal"),
       equipIdleSlopeVal: document.getElementById("equipIdleSlopeVal"),
@@ -1353,7 +1348,7 @@
     const STEP_REPEAT_START_MS = 380;
     const STEP_REPEAT_MS = 120;
     const WATT_STEP = 0.5;
-    const ENERGY_STEP = 0.1;
+    const ENERGY_STEP = 1;
     const DAC_COUNTS_MAX = 255;
     const DAC_MV_MAX = 3300;
     const DAC_V_MAX = DAC_MV_MAX / 1000;
@@ -1403,19 +1398,10 @@
       },
       load_limit: {
         title: "Res limit",
-        label: "Ohms — over-limit energy counts once resistance is at or below this",
+        label: "Ohms — over-limit seconds count while resistance is below this",
         step: "0.01",
         field: "res_limit",
         display: (c) => Number(c.res_limit ?? c.load_limit).toFixed(2),
-        parse: (v) => v,
-        suffix: " Ω",
-      },
-      res_reg_margin: {
-        title: "Res reg margin",
-        label: "Ohms — DAC auto reduces voltage when R falls below (res limit − this)",
-        step: "0.01",
-        field: "res_reg_margin",
-        display: (c) => Number(c.res_reg_margin ?? 0.02).toFixed(2),
         parse: (v) => v,
         suffix: " Ω",
       },
@@ -1440,13 +1426,15 @@
         suffix: " ms",
       },
       energy: {
-        title: "Energy limit",
-        label: "Joules (J)",
-        step: "0.1",
-        field: "over_threshold_energy_limit",
-        display: (c) => Number(c.over_threshold_energy_limit_J).toFixed(1),
-        parse: (v) => v,
+        title: "Over-limit time",
+        label: "Seconds under res limit before HOLD",
+        step: "1",
+        field: "over_threshold_limit_s",
+        display: (c) =>
+          String(Math.round(Number(c.over_threshold_limit_s ?? c.over_threshold_energy_limit_J) || 0)),
+        parse: (v) => String(Math.max(0, Math.round(Number(v) || 0))),
         live: "over_threshold",
+        suffix: " s",
       },
       zero: {
         title: "Base voltage",
@@ -2049,13 +2037,22 @@
     }
 
     function roundEnergy(v) {
-      return Math.round(v * 10) / 10;
+      return Math.round(v);
+    }
+
+    function overLimitSeconds(cfgOrInfo, keyPrimary, keyLegacy) {
+      const n = Number(cfgOrInfo[keyPrimary] ?? cfgOrInfo[keyLegacy]);
+      return Number.isFinite(n) ? n : 0;
     }
 
     function updateStepperButtons() {
       const wattLimit = Number(configCache.watt_limit) || 0;
       const loadLimit = Number(configCache.res_limit ?? configCache.load_limit) || 0;
-      const energyLimit = Number(configCache.over_threshold_energy_limit_J) || 0;
+      const energyLimit = overLimitSeconds(
+        configCache,
+        "over_threshold_limit_s",
+        "over_threshold_energy_limit_J"
+      );
       const counts = dacMvToCounts(Number(configCache.fb_dac_mv) || 0);
       const minCounts = dacMinCounts();
       els.wattDown.disabled = wattLimit <= WATT_MIN;
@@ -2093,11 +2090,15 @@
         step = ENERGY_STEP;
         min = ENERGY_MIN;
         max = Infinity;
-        current = Number(configCache.over_threshold_energy_limit_J) || 0;
+        current = overLimitSeconds(
+          configCache,
+          "over_threshold_limit_s",
+          "over_threshold_energy_limit_J"
+        );
         next = roundEnergy(Math.max(min, current + delta * step));
         displayEl = els.energyLimitVal;
-        cacheKey = "over_threshold_energy_limit_J";
-        digits = 1;
+        cacheKey = "over_threshold_limit_s";
+        digits = 0;
       }
 
       if (next === current) return;
@@ -2207,7 +2208,6 @@
         energy: els.energyLimitVal,
         zero: els.zeroVal,
         equip_detect_w: els.equipDetectVal,
-        res_reg_margin: els.resRegMarginVal,
         fb_dac_reg_interval_ms: els.dacRegIntervalVal,
         poll_interval_ms: els.pollIntervalVal,
         equip_idle_slope: els.equipIdleSlopeVal,
@@ -2237,11 +2237,14 @@
       const state = String(info.state || "off").trim().toLowerCase();
       const watts = Number(info.watts) || 0;
       const amps = Number(info.amps) || 0;
-      const overEnergy = Number(info.over_threshold_energy_J) || 0;
-      const cycleEnergy = Number(info.on_cycle_energy_J) || 0;
+      const overEnergy = overLimitSeconds(info, "over_threshold_s", "over_threshold_energy_J");
       const onCycleTime = Number(info.on_cycle_time_s) || 0;
       const wattLimit = Number(configCache.watt_limit) || 0;
-      const energyLimit = Number(configCache.over_threshold_energy_limit_J) || 0;
+      const energyLimit = overLimitSeconds(
+        configCache,
+        "over_threshold_limit_s",
+        "over_threshold_energy_limit_J"
+      );
       const dacHold = info.dac_hold === "1" || info.dac_hold === 1;
       const equipCal =
         info.equip_cal === "1" ||
@@ -2275,7 +2278,7 @@
           : "—"
       );
       els.ampsVal.textContent = amps.toFixed(2);
-      els.onCycleTimeVal.textContent = onCycleTime.toFixed(1);
+      els.onCycleTimeVal.textContent = String(Math.round(onCycleTime));
       els.wattBar.style.width = pct(watts, wattLimit) + "%";
 
       const energyCounting =
@@ -2284,24 +2287,20 @@
       els.energyBtn.setAttribute("aria-pressed", energyCounting ? "true" : "false");
       els.energyBtn.setAttribute(
         "aria-label",
-        energyCounting ? "Pause energy counting" : "Resume energy counting"
+        energyCounting ? "Pause over-limit counting" : "Resume over-limit counting"
       );
       const energySection = els.energyBtn.closest("section.metric");
       if (energySection) energySection.classList.toggle("energy-paused", !energyCounting);
 
-      els.overEnergyVal.textContent = overEnergy.toFixed(1);
-      setTapEdit(els.energyLimitVal, energyLimit.toFixed(1));
-      els.cycleEnergyVal.textContent = cycleEnergy.toFixed(0);
+      els.overEnergyVal.textContent = String(Math.round(overEnergy));
+      setTapEdit(els.energyLimitVal, String(Math.round(energyLimit)));
+      els.cycleEnergyVal.textContent = String(Math.round(onCycleTime));
       els.energyBar.style.width = pct(overEnergy, energyLimit) + "%";
 
       setTapEdit(els.zeroVal, sheetModes.zero.display(configCache) + (sheetModes.zero.suffix || ""));
       setTapEdit(
         els.equipDetectVal,
         sheetModes.equip_detect_w.display(configCache) + " W"
-      );
-      setTapEdit(
-        els.resRegMarginVal,
-        sheetModes.res_reg_margin.display(configCache) + " Ω"
       );
       setTapEdit(
         els.dacRegIntervalVal,
@@ -2429,7 +2428,8 @@
         els.sheetLive.textContent = "Use live power (" + live.watts.toFixed(1) + " W)";
       } else if (spec.live === "over_threshold") {
         els.sheetLive.disabled = live.state !== "on" || live.overEnergy <= 0;
-        els.sheetLive.textContent = "Use live over-limit (" + live.overEnergy.toFixed(1) + " J)";
+        els.sheetLive.textContent =
+          "Use live over-limit (" + Math.round(live.overEnergy) + " s)";
       } else if (spec.live === "zero") {
         els.sheetLive.disabled = false;
         els.sheetLive.textContent = "Calibrate from sensor";
@@ -2495,7 +2495,7 @@
           toast("Watt limit set to live power");
         } else if (spec.live === "over_threshold") {
           await apiPost("/calibrate/over_threshold", {});
-          toast("Energy limit set — mach stopped");
+          toast("Over-limit set — mach stopped");
         } else if (spec.live === "zero") {
           await apiPost("/calibrate/zero", {});
           toast("Base voltage calibrated");
@@ -2520,7 +2520,7 @@
       try {
         await apiPost("/config", { energy_counting: next });
         configCache.energy_counting = next;
-        toast(next === "1" ? "Energy counting on" : "Energy counting paused");
+        toast(next === "1" ? "Over-limit counting on" : "Over-limit counting paused");
         poll(true);
       } catch (err) {
         toast(err.message || "Failed");
@@ -2531,7 +2531,6 @@
     els.energyLimitVal.addEventListener("click", () => openSheet("energy"));
     els.zeroVal.addEventListener("click", () => openSheet("zero"));
     els.equipDetectVal.addEventListener("click", () => openSheet("equip_detect_w"));
-    els.resRegMarginVal.addEventListener("click", () => openSheet("res_reg_margin"));
     els.dacRegIntervalVal.addEventListener("click", () => openSheet("fb_dac_reg_interval_ms"));
     els.pollIntervalVal.addEventListener("click", () => openSheet("poll_interval_ms"));
     els.equipIdleSlopeVal.addEventListener("click", () => openSheet("equip_idle_slope"));

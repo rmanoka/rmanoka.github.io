@@ -266,6 +266,7 @@
 
     .app.state-on .power-btn { color: var(--green); border-color: rgba(45, 211, 111, 0.35); }
     .app.state-off .power-btn { color: var(--danger); border-color: rgba(255, 92, 92, 0.3); }
+    .app.dac-hold .power-btn { color: var(--danger); border-color: rgba(255, 92, 92, 0.3); }
 
     .app.state-on:not(.dac-hold):not(.over-limit) .mode-btn {
       color: var(--green);
@@ -1592,7 +1593,7 @@
       const out = {};
       for (const line of text.trim().split("\n")) {
         const i = line.indexOf("=");
-        if (i > 0) out[line.slice(0, i)] = line.slice(i + 1);
+        if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim();
       }
       return out;
     }
@@ -1741,6 +1742,11 @@
         ble.cmdChar = cmdChar;
         ble.respChar = respChar;
         ble.connected = true;
+        // Fresh session: drop any prior /info clock so a rebooted device (ts near 0)
+        // is not treated as stale, and seed state from the first poll (not the HTML default).
+        lastInfoTs = 0;
+        lastMachState = null;
+        pollGeneration++;
         updateBleUi("connected", "BLE connected: " + (device.name || "mach"));
         els.statusLine.classList.remove("err");
         startPolling();
@@ -1966,16 +1972,20 @@
     }
 
     function applyState(state, overEnergy, dacHold, heldOff) {
+      state = String(state || "off").trim().toLowerCase();
       buzzOnHold(state);
+      const isOn = state === "on";
+      const isOff = state === "off";
       const isHold = state === "hold";
       const isNoMach = state === "no_machine";
       const isReduced = isHold || isNoMach || !!dacHold;
 
       els.app.classList.remove("state-off", "state-on");
-      els.app.classList.toggle("state-on", state === "on");
-      els.app.classList.toggle("state-off", state !== "on");
+      els.app.classList.toggle("state-on", isOn);
+      // Only true Off uses state-off — Hold/NoMach use dac-hold, not the Off styling.
+      els.app.classList.toggle("state-off", isOff);
       els.app.classList.toggle("dac-hold", isReduced);
-      els.app.classList.toggle("over-limit", state === "on" && overEnergy > 0 && !isReduced);
+      els.app.classList.toggle("over-limit", isOn && overEnergy > 0 && !isReduced);
 
       const stateLabels = {
         on: "On",
@@ -1992,7 +2002,7 @@
       els.stateBtn.title = heldOff ? "Relay open - tap to turn on" : "Tap to cut power (relay open)";
 
       // NO-MACH shows only the state button (tap = cut power -> OFF); no hold/release button.
-      const showMode = state !== "off" && !isNoMach;
+      const showMode = !isOff && !isNoMach;
       els.modeBtn.hidden = !showMode;
       if (showMode) {
         let modeLabel = "Go";
@@ -2217,11 +2227,14 @@
       if (config) configCache = config;
       const ts = Number(info.ts_ms);
       if (Number.isFinite(ts)) {
-        if (ts < lastInfoTs) return; // older than what we already painted
+        // Device reboot resets millis; accept a backwards jump instead of freezing the UI.
+        if (lastInfoTs > 0 && ts < lastInfoTs && lastInfoTs - ts < 60000) {
+          return; // older than what we already painted (same uptime)
+        }
         lastInfoTs = ts;
       }
 
-      const state = info.state || "off";
+      const state = String(info.state || "off").trim().toLowerCase();
       const watts = Number(info.watts) || 0;
       const amps = Number(info.amps) || 0;
       const overEnergy = Number(info.over_threshold_energy_J) || 0;

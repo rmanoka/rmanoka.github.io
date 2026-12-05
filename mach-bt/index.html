@@ -2239,6 +2239,7 @@
       const amps = Number(info.amps) || 0;
       const overEnergy = overLimitSeconds(info, "over_threshold_s", "over_threshold_energy_J");
       const onCycleTime = Number(info.on_cycle_time_s) || 0;
+      const overCycleTime = Number(info.over_cycle_s);
       const wattLimit = Number(configCache.watt_limit) || 0;
       const energyLimit = overLimitSeconds(
         configCache,
@@ -2278,7 +2279,9 @@
           : "—"
       );
       els.ampsVal.textContent = amps.toFixed(2);
-      els.onCycleTimeVal.textContent = String(Math.round(onCycleTime));
+      els.onCycleTimeVal.textContent = String(
+        Math.round(Number.isFinite(overCycleTime) ? overCycleTime : onCycleTime)
+      );
       els.wattBar.style.width = pct(watts, wattLimit) + "%";
 
       const energyCounting =
@@ -2294,7 +2297,9 @@
 
       els.overEnergyVal.textContent = String(Math.round(overEnergy));
       setTapEdit(els.energyLimitVal, String(Math.round(energyLimit)));
-      els.cycleEnergyVal.textContent = String(Math.round(onCycleTime));
+      els.cycleEnergyVal.textContent = String(
+        Math.round(Number.isFinite(overCycleTime) ? overCycleTime : 0)
+      );
       els.energyBar.style.width = pct(overEnergy, energyLimit) + "%";
 
       setTapEdit(els.zeroVal, sheetModes.zero.display(configCache) + (sheetModes.zero.suffix || ""));

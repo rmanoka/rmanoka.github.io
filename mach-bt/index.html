@@ -1211,8 +1211,12 @@
           <button type="button" class="tap-edit" id="dacMinVal">—</button>
         </div>
         <div class="setting-row">
-          <span>DAC max (linear end)</span>
+          <span>DAC max (linear end / NoMach)</span>
           <button type="button" class="tap-edit" id="dacMaxVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>Hold DAC</span>
+          <button type="button" class="tap-edit" id="dacHoldVal">—</button>
         </div>
         <div class="setting-row">
           <span>Current direction</span>
@@ -1295,6 +1299,7 @@
       dacCalBaselineVal: document.getElementById("dacCalBaselineVal"),
       dacMinVal: document.getElementById("dacMinVal"),
       dacMaxVal: document.getElementById("dacMaxVal"),
+      dacHoldVal: document.getElementById("dacHoldVal"),
       dacModeLabel: document.getElementById("dacModeLabel"),
       sensitivityVal: document.getElementById("sensitivityVal"),
       currentInvertVal: document.getElementById("currentInvertVal"),
@@ -1511,11 +1516,20 @@
         suffix: " V",
       },
       fb_dac_max_v: {
-        title: "DAC max (linear end)",
-        label: "Max DAC setpoint (V)",
+        title: "DAC max (NoMach)",
+        label: "Max DAC setpoint (V) — also used for NoMach park",
         step: "0.001",
         field: "fb_dac_max_mv",
         display: (c) => (Number(c.fb_dac_max_mv ?? 3300) / 1000).toFixed(3),
+        parse: (v) => String(Math.max(0, Math.min(3300, Math.round(Number(v) * 1000)))),
+        suffix: " V",
+      },
+      fb_dac_hold_v: {
+        title: "Hold DAC",
+        label: "DAC setpoint in HOLD (and auto OFF park), volts",
+        step: "0.001",
+        field: "fb_dac_hold_mv",
+        display: (c) => (Number(c.fb_dac_hold_mv ?? 3200) / 1000).toFixed(3),
         parse: (v) => String(Math.max(0, Math.min(3300, Math.round(Number(v) * 1000)))),
         suffix: " V",
       },
@@ -2217,6 +2231,7 @@
         fb_dac_cal_baseline: els.dacCalBaselineVal,
         fb_dac_min_v: els.dacMinVal,
         fb_dac_max_v: els.dacMaxVal,
+        fb_dac_hold_v: els.dacHoldVal,
         sensitivity: els.sensitivityVal,
         fb_dac_v: els.fbDacVoltageVal,
       };
@@ -2345,6 +2360,7 @@
       );
       setTapEdit(els.dacMinVal, sheetModes.fb_dac_min_v.display(configCache) + " V");
       setTapEdit(els.dacMaxVal, sheetModes.fb_dac_max_v.display(configCache) + " V");
+      setTapEdit(els.dacHoldVal, sheetModes.fb_dac_hold_v.display(configCache) + " V");
       setTapEdit(els.sensitivityVal, sheetModes.sensitivity.display(configCache) + " mV/A");
       setTapEdit(els.currentInvertVal, configCache.current_invert === "1" ? "Inverted" : "Normal");
       const dacAuto =
@@ -2544,6 +2560,7 @@
     els.dacCalBaselineVal.addEventListener("click", () => openSheet("fb_dac_cal_baseline"));
     els.dacMinVal.addEventListener("click", () => openSheet("fb_dac_min_v"));
     els.dacMaxVal.addEventListener("click", () => openSheet("fb_dac_max_v"));
+    els.dacHoldVal.addEventListener("click", () => openSheet("fb_dac_hold_v"));
     els.sensitivityVal.addEventListener("click", () => openSheet("sensitivity"));
     els.currentInvertVal.addEventListener("click", async () => {
       const next = configCache.current_invert === "1" ? "0" : "1";

@@ -2316,6 +2316,10 @@
       );
       els.energyBar.style.width = pct(overEnergy, energyLimit) + "%";
 
+      // Live baseline: OFF re-zero updates this between /config polls.
+      if (info.zero_voltage != null && Number.isFinite(Number(info.zero_voltage))) {
+        configCache.zero_voltage = info.zero_voltage;
+      }
       setTapEdit(els.zeroVal, sheetModes.zero.display(configCache) + (sheetModes.zero.suffix || ""));
       setTapEdit(
         els.equipDetectVal,

@@ -1183,6 +1183,18 @@
           <button type="button" class="tap-edit" id="dacRegIntervalVal">—</button>
         </div>
         <div class="setting-row">
+          <span>PI Kp</span>
+          <button type="button" class="tap-edit" id="piKpVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>PI Ki</span>
+          <button type="button" class="tap-edit" id="piKiVal">—</button>
+        </div>
+        <div class="setting-row">
+          <span>PI filter</span>
+          <button type="button" class="tap-edit" id="piFiltVal">—</button>
+        </div>
+        <div class="setting-row">
           <span>BT update interval</span>
           <button type="button" class="tap-edit" id="pollIntervalVal">—</button>
         </div>
@@ -1291,6 +1303,9 @@
       equipIdleCalStatus: document.getElementById("equipIdleCalStatus"),
       equipDetectVal: document.getElementById("equipDetectVal"),
       dacRegIntervalVal: document.getElementById("dacRegIntervalVal"),
+      piKpVal: document.getElementById("piKpVal"),
+      piKiVal: document.getElementById("piKiVal"),
+      piFiltVal: document.getElementById("piFiltVal"),
       pollIntervalVal: document.getElementById("pollIntervalVal"),
       equipIdleSlopeVal: document.getElementById("equipIdleSlopeVal"),
       equipIdleInterceptVal: document.getElementById("equipIdleInterceptVal"),
@@ -1418,6 +1433,33 @@
         display: (c) => String(Math.round(Number(c.fb_dac_reg_interval_ms) || 50)),
         parse: (v) => Math.max(10, Math.min(5000, Math.round(Number(v) || 50))),
         suffix: " ms",
+      },
+      pi_kp: {
+        title: "PI Kp",
+        label: "Volts per ohm on the change in resistance error (0–200)",
+        step: "0.1",
+        field: "pi_kp",
+        display: (c) => Number(c.pi_kp ?? 2).toFixed(2),
+        parse: (v) => Math.max(0, Math.min(200, Number(v) || 0)),
+        suffix: " V/Ω",
+      },
+      pi_ki: {
+        title: "PI Ki",
+        label: "Volts per ohm per second (0–500)",
+        step: "0.1",
+        field: "pi_ki",
+        display: (c) => Number(c.pi_ki ?? 8).toFixed(2),
+        parse: (v) => Math.max(0, Math.min(500, Number(v) || 0)),
+        suffix: " V/Ω/s",
+      },
+      pi_filt_tau_s: {
+        title: "PI filter",
+        label: "Seconds — low-pass on V and I before R = V/I (0–5)",
+        step: "0.01",
+        field: "pi_filt_tau_s",
+        display: (c) => Number(c.pi_filt_tau_s ?? 0.2).toFixed(2),
+        parse: (v) => Math.max(0, Math.min(5, Number(v) || 0)),
+        suffix: " s",
       },
       poll_interval_ms: {
         title: "BT update interval",
@@ -2223,6 +2265,9 @@
         zero: els.zeroVal,
         equip_detect_w: els.equipDetectVal,
         fb_dac_reg_interval_ms: els.dacRegIntervalVal,
+        pi_kp: els.piKpVal,
+        pi_ki: els.piKiVal,
+        pi_filt_tau_s: els.piFiltVal,
         poll_interval_ms: els.pollIntervalVal,
         equip_idle_slope: els.equipIdleSlopeVal,
         equip_idle_intercept: els.equipIdleInterceptVal,
@@ -2329,6 +2374,9 @@
         els.dacRegIntervalVal,
         sheetModes.fb_dac_reg_interval_ms.display(configCache) + " ms"
       );
+      setTapEdit(els.piKpVal, sheetModes.pi_kp.display(configCache) + " V/Ω");
+      setTapEdit(els.piKiVal, sheetModes.pi_ki.display(configCache) + " V/Ω/s");
+      setTapEdit(els.piFiltVal, sheetModes.pi_filt_tau_s.display(configCache) + " s");
       setTapEdit(els.pollIntervalVal, pollMs + " ms");
       setTapEdit(
         els.equipIdleSlopeVal,
@@ -2556,6 +2604,9 @@
     els.zeroVal.addEventListener("click", () => openSheet("zero"));
     els.equipDetectVal.addEventListener("click", () => openSheet("equip_detect_w"));
     els.dacRegIntervalVal.addEventListener("click", () => openSheet("fb_dac_reg_interval_ms"));
+    els.piKpVal.addEventListener("click", () => openSheet("pi_kp"));
+    els.piKiVal.addEventListener("click", () => openSheet("pi_ki"));
+    els.piFiltVal.addEventListener("click", () => openSheet("pi_filt_tau_s"));
     els.pollIntervalVal.addEventListener("click", () => openSheet("poll_interval_ms"));
     els.equipIdleSlopeVal.addEventListener("click", () => openSheet("equip_idle_slope"));
     els.equipIdleInterceptVal.addEventListener("click", () => openSheet("equip_idle_intercept"));
